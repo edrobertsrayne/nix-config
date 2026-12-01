@@ -45,6 +45,13 @@ in {
             values = { level = "info" }
           }
         }
+        // SvelteKit logs every scanner 404/405 (/.env, credentials.json, ...) to stderr.
+        stage.match {
+          selector = `{level="error"} |~ "^(?:\\x1b\\[[0-9;]*m)*\\[40[45]\\] "`
+          stage.static_labels {
+            values = { level = "info" }
+          }
+        }
         forward_to = [loki.write.default.receiver]
       }
 
