@@ -2,8 +2,9 @@
 
 Dokploy is deliberately not declared in Nix beyond the guest. It installs and
 updates itself, so its version is state on the machine, not a value in this
-repo. njord is not an agenix recipient: the Cloudflare tunnel token lives in
-Dokploy's own database.
+repo. Its apps are reached through the tunnel declared in
+`modules/cloudflared.nix` (`cloudflared-njord`); the credentials live in
+`secrets/cloudflare-njord.age`.
 
 ## Bootstrap (one-time, after the first successful rebuild)
 
@@ -21,16 +22,39 @@ Then, from `http://192.168.68.130:3000`:
 
 1. Create the admin account immediately — the first visitor to the UI claims
    it.
-2. In Cloudflare Zero Trust, create a tunnel and copy its token.
-3. In Dokploy, deploy `cloudflare/cloudflared` as an application: command
-   `tunnel run`, environment variable `TUNNEL_TOKEN` set to that token,
-   attached to `dokploy-network`. See
-   [Dokploy's Cloudflare Tunnel guide](https://docs.dokploy.com/docs/core/guides/cloudflare-tunnels).
-4. In Cloudflare: set SSL/TLS mode to **Full** (or **Full (Strict)**), add a
-   wildcard CNAME for the chosen subdomain pointed at the tunnel, and add a
-   public hostname route to `dokploy-traefik:80`.
-5. In Dokploy's settings, disable Let's Encrypt — Cloudflare terminates TLS
-   at the edge, so njord serves plain HTTP internally.
+2. Give each app a domain under `robertsrayne.uk`. Traefik serves plain HTTP on
+   port 80; Cloudflare terminates TLS.
+3. In Dokploy's settings, disable Let's Encrypt.
+
+In Cloudflare, set SSL/TLS mode to **Full** (or **Full (Strict)**). The
+wildcard `CNAME` for `*.robertsrayne.uk` points at the tunnel; traefik's routers
+decide which app answers.
+
+## Cloudflare tunnel
+
+`cloudflared-njord` runs on the guest and forwards every `*.robertsrayne.uk`
+host to traefik on `127.0.0.1:80`. It is **locally-managed**: the ingress in
+`modules/cloudflared.nix` is the source of truth. A tunnel created in the
+Cloudflare dashboard is remotely-managed and pushes its dashboard config over
+the local ingress, so do not convert or recreate this one there.
+
+To replace the tunnel:
+
+1. `nix run nixpkgs#cloudflared -- tunnel create njord`
+2. Encrypt the new credentials file:
+   ```sh
+   cd secrets
+   cat ~/.cloudflared/<uuid>.json | nix run github:ryantm/agenix -- -e cloudflare-njord.age
+   ```
+3. Put the new UUID in `modules/cloudflared.nix`.
+4. Point the wildcard `CNAME` for `*.robertsrayne.uk` at
+   `<uuid>.cfargotunnel.com`, proxied. All app hostnames are served through
+   that wildcard; do not add per-app DNS records.
+5. Deploy thor, verify, then delete the old tunnel.
+
+`cloudflared tunnel create` needs `~/.cloudflared/cert.pem`. `cloudflared
+tunnel login` works over SSH: open the printed URL in any browser and the CLI
+downloads the certificate.
 
 ## Recovering dokploy-traefik
 

@@ -43,8 +43,9 @@
       };
 
       # No tailnetAddress: unlike mimir, nothing on thor proxies to njord by
-      # IP - Dokploy publishes its own apps through its own Cloudflare
-      # tunnel, so thor never needs a concrete address to bind or DNAT to.
+      # IP. Dokploy's apps are published by the tunnel running on njord
+      # itself (cloudflared-njord), so thor never needs a concrete address to
+      # bind or DNAT to.
     };
   };
 }
