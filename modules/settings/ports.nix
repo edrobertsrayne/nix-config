@@ -204,6 +204,10 @@
       type = types.port;
       default = 3005;
     };
+    opentodo = mkOption {
+      type = types.port;
+      default = 3006;
+    };
 
     barAssistant = mkOption {
       type = types.submodule {

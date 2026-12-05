@@ -41,6 +41,7 @@
         nginx
         nix-gc
         ntfy
+        opentodo
         paperless
         persistence
         portainer
