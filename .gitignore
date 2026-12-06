@@ -8,3 +8,4 @@ loki.qcow2
 .devenv*
 devenv.local.nix
 .pre-commit-config.yaml
+modules/hosts/rpi5/wifi.conf
