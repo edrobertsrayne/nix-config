@@ -2,10 +2,11 @@
   inherit (inputs.self.settings) user;
   inherit (user) username;
 in {
-  # Bootstrap image only - no agenix/impermanence, so this does NOT use
-  # flake.lib.mkNixosSystem (which pulls `common` -> agenix-backed passwords +
-  # tailscale authkey). Replace with a proper host once the Pi is confirmed
-  # working.
+  # Bootstrap image only, holding no secrets - no agenix/impermanence, so this
+  # does NOT use flake.lib.mkNixosSystem (which pulls `common` -> agenix-backed
+  # passwords + tailscale authkey). Replace with a proper host once the Pi is
+  # confirmed working. Build with:
+  #   nix build .#nixosConfigurations.rpi5.config.system.build.sdImage
   #
   # Thor's nixpkgs pin predates Pi 5 support in sd-image-aarch64.nix, so this
   # image intentionally uses a separate, newer pin.
@@ -44,67 +45,27 @@ in {
           # terminal multiplexer.
           environment.systemPackages = with pkgs; [wget curl vim tree htop devenv];
 
-          users = {
-            mutableUsers = false;
-            users = {
-              ${username} = {
-                isNormalUser = true;
-                description = user.fullname;
-                extraGroups = ["wheel"];
-                openssh.authorizedKeys.keys = user.sshKeys;
-                # The hash is decrypted from Thor's user-password.age and
-                # injected into the firmware partition at image build time.
-                hashedPasswordFile = "/boot/firmware/user-password.hash";
-              };
-            };
+          users.users.${username} = {
+            isNormalUser = true;
+            description = user.fullname;
+            extraGroups = ["wheel"];
+            openssh.authorizedKeys.keys = user.sshKeys;
           };
 
-          # Match Thor's passwordless sudo for wheel; the console itself now
-          # requires the user's password.
+          # The image holds no password material, so without autologin the
+          # HDMI console is a hard lockout.
+          services.getty.autologinUser = username;
           security.sudo.wheelNeedsPassword = false;
 
-          services = {
-            openssh = {
-              enable = true;
-              settings = {
-                PasswordAuthentication = false;
-                PermitRootLogin = "no";
-              };
-            };
-
-            tailscale = {
-              enable = true;
-              authKeyFile = "/boot/firmware/tailscale.key";
-              extraUpFlags = ["--ssh"];
-              openFirewall = true;
+          services.openssh = {
+            enable = true;
+            settings = {
+              PasswordAuthentication = false;
+              PermitRootLogin = "no";
             };
           };
 
-          # sd-image.nix mounts this noauto. The password hash, Tailscale auth
-          # key and Wi-Fi config are read from here. `options` is a listOf str
-          # and merges by concatenation, so mkForce is required to actually
-          # drop "noauto". neededForBoot makes the hash available before the
-          # users activation script runs.
-          fileSystems."/boot/firmware" = {
-            options = lib.mkForce ["nofail"];
-            neededForBoot = true;
-          };
-          boot.initrd.supportedFilesystems = ["vfat"];
-
-          networking = {
-            hostName = "rpi5";
-            firewall = {
-              trustedInterfaces = ["tailscale0"];
-              allowedTCPPorts = [22];
-            };
-            # wpa_supplicant.conf syntax. This file is a local secret injected
-            # into the image and must exist even if empty (ethernet only) -
-            # systemd fails a unit whose bind-mounted source is missing.
-            wireless = {
-              enable = true;
-              extraConfigFiles = ["/boot/firmware/wifi.conf"];
-            };
-          };
+          networking.hostName = "rpi5";
         }
       )
     ];
