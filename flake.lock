@@ -233,6 +233,22 @@
         "type": "github"
       }
     },
+    "nixpkgs-rpi5": {
+      "locked": {
+        "lastModified": 1796288735,
+        "narHash": "sha256-T8KUB70oTLD9fjeCP0yS2gNVD4FiVTParnFUtZy42oI=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "dd3cfcafd3168dacca0c76edcb40f60247041ade",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "dd3cfcafd3168dacca0c76edcb40f60247041ade",
+        "type": "github"
+      }
+    },
     "nixpkgs_2": {
       "locked": {
         "lastModified": 1795234589,
@@ -282,6 +298,7 @@
         "janitarr": "janitarr",
         "microvm": "microvm",
         "nixpkgs": "nixpkgs_2",
+        "nixpkgs-rpi5": "nixpkgs-rpi5",
         "nvf": "nvf"
       }
     },

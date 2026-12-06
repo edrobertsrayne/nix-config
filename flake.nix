@@ -3,6 +3,10 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    # Separate pin for the rpi5 image: the Thor pin predates Pi 5 support in
+    # nixos/modules/installer/sd-card/sd-image-aarch64.nix. 26.11 also matches
+    # the Home Manager release used below.
+    nixpkgs-rpi5.url = "github:NixOS/nixpkgs/dd3cfcafd3168dacca0c76edcb40f60247041ade";
     flake-parts.url = "github:hercules-ci/flake-parts";
     import-tree.url = "github:vic/import-tree";
     home-manager = {

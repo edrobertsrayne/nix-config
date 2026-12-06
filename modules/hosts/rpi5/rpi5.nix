@@ -1,11 +1,15 @@
 {inputs, ...}: let
   inherit (inputs.self.settings) user;
+  inherit (user) username;
 in {
   # Bootstrap image only - no agenix/impermanence, so this does NOT use
   # flake.lib.mkNixosSystem (which pulls `common` -> agenix-backed passwords +
   # tailscale authkey). Replace with a proper host once the Pi is confirmed
   # working.
-  flake.nixosConfigurations.rpi5 = inputs.nixpkgs.lib.nixosSystem {
+  #
+  # Thor's nixpkgs pin predates Pi 5 support in sd-image-aarch64.nix, so this
+  # image intentionally uses a separate, newer pin.
+  flake.nixosConfigurations.rpi5 = inputs.nixpkgs-rpi5.lib.nixosSystem {
     system = "aarch64-linux";
     modules = [
       inputs.self.modules.nixos.home-manager
@@ -35,45 +39,57 @@ in {
           # module build for nothing.
           boot.supportedFilesystems.zfs = lib.mkForce false;
 
-          environment.systemPackages = with pkgs; [wget curl vim tree htop devenv herdr-core];
+          # No herdr-core: its test suite requires a time namespace that the
+          # aarch64 QEMU builder does not provide, and the bootstrap needs no
+          # terminal multiplexer.
+          environment.systemPackages = with pkgs; [wget curl vim tree htop devenv];
 
-          users.users = {
-            ed = {
-              isNormalUser = true;
-              description = user.fullname;
-              extraGroups = ["wheel"];
-              openssh.authorizedKeys.keys = user.sshKeys;
+          users = {
+            mutableUsers = false;
+            users = {
+              ${username} = {
+                isNormalUser = true;
+                description = user.fullname;
+                extraGroups = ["wheel"];
+                openssh.authorizedKeys.keys = user.sshKeys;
+                # The hash is decrypted from Thor's user-password.age and
+                # injected into the firmware partition at image build time.
+                hashedPasswordFile = "/boot/firmware/user-password.hash";
+              };
             };
-            # Rescue path if the normal user is broken.
-            root.openssh.authorizedKeys.keys = user.sshKeys;
           };
 
-          # No password material exists on this bootstrap image (no agenix),
-          # so without these an HDMI console is a hard lockout. Drop both
-          # once the real host config with agenix-backed passwords lands.
+          # Match Thor's passwordless sudo for wheel; the console itself now
+          # requires the user's password.
           security.sudo.wheelNeedsPassword = false;
 
           services = {
             openssh = {
               enable = true;
-              settings.PasswordAuthentication = false;
+              settings = {
+                PasswordAuthentication = false;
+                PermitRootLogin = "no";
+              };
             };
-
-            getty.autologinUser = "ed";
 
             tailscale = {
               enable = true;
               authKeyFile = "/boot/firmware/tailscale.key";
               extraUpFlags = ["--ssh"];
+              openFirewall = true;
             };
           };
 
-          # sd-image.nix mounts this noauto; the Tailscale auth key and Wi-Fi
-          # config below are read from here and must be available before
-          # tailscaled-autoconnect and wpa_supplicant start. `options` is a
-          # listOf str and merges by concatenation, so mkForce is required to
-          # actually drop "noauto".
-          fileSystems."/boot/firmware".options = lib.mkForce ["nofail"];
+          # sd-image.nix mounts this noauto. The password hash, Tailscale auth
+          # key and Wi-Fi config are read from here. `options` is a listOf str
+          # and merges by concatenation, so mkForce is required to actually
+          # drop "noauto". neededForBoot makes the hash available before the
+          # users activation script runs.
+          fileSystems."/boot/firmware" = {
+            options = lib.mkForce ["nofail"];
+            neededForBoot = true;
+          };
+          boot.initrd.supportedFilesystems = ["vfat"];
 
           networking = {
             hostName = "rpi5";
@@ -81,9 +97,9 @@ in {
               trustedInterfaces = ["tailscale0"];
               allowedTCPPorts = [22];
             };
-            # wpa_supplicant.conf syntax; must exist even if empty (ethernet
-            # only) - systemd fails a unit whose bind-mounted source is
-            # missing.
+            # wpa_supplicant.conf syntax. This file is a local secret injected
+            # into the image and must exist even if empty (ethernet only) -
+            # systemd fails a unit whose bind-mounted source is missing.
             wireless = {
               enable = true;
               extraConfigFiles = ["/boot/firmware/wifi.conf"];
