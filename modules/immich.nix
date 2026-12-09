@@ -17,6 +17,16 @@ in {
         icon = "immich.png";
         host = "127.0.0.1";
         probePath = "/api/server/ping";
+        # nginx defaults to 1 MB, which rejects photo/video uploads with 413.
+        # Settings match Immich's reverse-proxy guide.
+        extraConfig = ''
+          client_max_body_size 50000m;
+          proxy_request_buffering off;
+          client_body_buffer_size 1024k;
+          proxy_read_timeout 600s;
+          proxy_send_timeout 600s;
+          send_timeout 600s;
+        '';
       })
     ];
 
