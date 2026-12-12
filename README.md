@@ -1,7 +1,8 @@
 # nix-config
 
-NixOS configuration for thor and its microvm guests (mimir, njord), plus an rpi5
-bootstrap image. See `CLAUDE.md` for conventions and `docs/` for runbooks.
+NixOS configuration for thor and its microvm guests (mimir, njord), plus the
+heimdallr (Raspberry Pi 5) host and its SD installer. See `CLAUDE.md` for conventions and
+`docs/` for runbooks. To install or reinstall heimdallr, see `docs/heimdallr.md`.
 
 Not declared here:
 
