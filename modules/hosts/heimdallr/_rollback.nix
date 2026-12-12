@@ -7,14 +7,9 @@
   rootDevice = config.fileSystems."/".device;
   deviceUnit = "${utils.escapeSystemdPath rootDevice}.device";
 in {
-  # Reset root to the blank snapshot disko took at format time, on every boot
-  # (systemd stage-1 initrd).
-  #
-  # Fail-open by design, like thor's rollback: nothing depends on this unit, so
-  # a failure boots a stale root rather than a Pi with no shell in an initrd
-  # emergency target. Detect with `journalctl -b -u rollback-root` or a /canary
-  # file. The fresh root is created before the old one is deleted, so a failure
-  # part-way never leaves /rootfs missing.
+  # Fail-open like thor's rollback: a failure boots a stale root instead of
+  # stranding the Pi in the initrd. The new root is made before the old one is
+  # deleted so a failure never leaves /rootfs missing.
   boot.initrd.systemd.services.rollback-root = {
     after = [deviceUnit];
     requires = [deviceUnit];
@@ -30,8 +25,7 @@ in {
 
       btrfs subvolume snapshot "$MNT/rootfs-blank" "$MNT/rootfs-new"
 
-      # systemd creates nested subvolumes (e.g. /var/lib/machines); btrfs can't
-      # delete a subvolume that still holds any, so remove children first.
+      # btrfs can't delete a subvolume that still holds nested ones.
       btrfs subvolume list -o "$MNT/rootfs" | sed 's/.* path //' | sort -r |
         while read -r sub; do
           btrfs subvolume delete "$MNT/$sub"

@@ -29,9 +29,7 @@ _: {
               content = {
                 type = "btrfs";
                 extraArgs = ["-f"];
-                # Blank snapshot for the wipe-on-boot rollback (_rollback.nix),
-                # taken while rootfs is genuinely empty. Runs after the
-                # subvolumes are created; guarded because disko re-runs hooks.
+                # Blank snapshot for _rollback.nix; guarded because disko re-runs hooks.
                 postCreateHook = ''
                   MNTPOINT=$(mktemp -d)
                   mount "$device" "$MNTPOINT" -o subvol=/

@@ -53,27 +53,45 @@ on `/persist` before first boot. It is recorded as a recipient in
 is lost, generate a new one, replace the `heimdallr` entry in `secrets.nix`, and
 re-key `tailscale.age` and `wifi.age`.
 
-## 4. Install over SSH
+## 4. Build and install
 
-From the workstation holding this repository:
+From thor, or any workstation with an aarch64 builder, in this repository.
+Reach the installer by its tailnet name or address (`sudo tailscale up` on it
+first, see step 2); `rpi5-installer.local` also works if mDNS does. Reflashing
+gives it a new SSH host key, so clear the old one first:
 
 ```bash
+ssh-keygen -R <installer address>
+ssh -o StrictHostKeyChecking=accept-new root@<installer address> 'hostname; lsblk -d -o NAME,SIZE,MODEL'
+```
+
+Check the output shows the installer and the NVMe before continuing; the next
+steps erase `/dev/nvme0n1`.
+
+```bash
+nix build .#nixosConfigurations.heimdallr.config.system.build.toplevel --accept-flake-config
+
 nix run github:nix-community/nixos-anywhere -- \
   --flake .#heimdallr \
-  --target-host root@rpi5-installer.local \
+  --target-host root@<installer address> \
   --extra-files ~/.local/share/heimdallr-bootstrap \
-  --build-on remote \
+  --build-on local \
   --phases disko,install
 ```
 
-Use the Pi's IP address instead of `rpi5-installer.local` if mDNS is unavailable.
+Build locally, not with `--build-on remote`: the vendor kernel comes from the
+`nixos-raspberrypi` binary cache, which is enabled by the flake's `nixConfig`
+here but not on the installer, so a remote build could compile the kernel from
+source. The first build runs about 100 derivations under QEMU. thor needs
+`boot.binfmt.emulatedSystems` for aarch64 (`modules/hosts/thor/binfmt.nix`).
+
 `--phases disko,install` skips kexec and the automatic reboot, both of which
 need special handling on the Pi. This command is destructive.
 
 After it finishes:
 
 ```bash
-ssh ed@rpi5-installer.local sudo poweroff
+ssh root@<installer address> poweroff
 ```
 
 Remove the SD card, power the Pi on, and confirm both filesystems came from
@@ -88,15 +106,20 @@ lsblk -f /dev/nvme0n1
 `/` should be `nvme0n1p2[/rootfs]` on Btrfs; `/boot/firmware` should be
 `nvme0n1p1` on VFAT.
 
-Then check the host-specific pieces over `ssh ed@heimdallr.local`:
+Then check the host-specific pieces over `ssh ed@heimdallr`. The host key is new,\nso `ssh-keygen -R` the old address if SSH complains:
 
 ```bash
 findmnt /persist                       # mounted from the `persist` subvolume
 journalctl -b -u rollback-root         # the boot-time root reset ran cleanly
 sudo touch /canary && sudo reboot      # /canary must be gone afterwards
-tailscale status                       # joined the tailnet via the agenix key
+tailscale status                       # joined as `heimdallr` via the agenix key
 iw dev wlan0 link                      # associated with the Wi-Fi network
 ```
+
+If `tailscale status` shows logged out, the auth key in `secrets/tailscale.age`
+is expired or single-use: run `sudo tailscale up --ssh` from the console, then
+replace the key. Delete the installer's stale node in the Tailscale admin
+console either way.
 
 If the NVMe installation fails to boot, reinsert the installer SD card and rerun
 the installation. The EEPROM still permits SD boot as its second choice.
