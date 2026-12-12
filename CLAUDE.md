@@ -2,8 +2,9 @@
 
 The code is the documentation. Do not add README or docs for anything the code
 already shows; put a short comment next to the code only for a non-obvious
-constraint (why, never what or when). Runbooks that code cannot express live in
-`docs/`.
+constraint (why, never what or when). Do not comment anything a reader can
+work out from the code itself, including file headers, build commands and
+option explanations. Runbooks that code cannot express live in `docs/`.
 
 - Before SSHing (or `tailscale ssh`-ing) into thor, mimir, or njord to check
   status/logs, run `hostname` first — the session may already be running
