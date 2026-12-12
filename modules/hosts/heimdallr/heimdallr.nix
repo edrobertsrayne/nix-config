@@ -14,7 +14,7 @@
     ];
   };
 
-  flake.modules.nixos.heimdallr = {config, ...}: {
+  flake.modules.nixos.heimdallr = _: {
     imports =
       [./_rollback.nix]
       ++ (with inputs.self.modules.nixos; [
@@ -49,25 +49,17 @@
       fstrim.enable = true;
     };
 
-    networking.wireless = {
-      enable = true;
-      secretsFile = config.age.secrets.wifi.path;
-      extraConfig = "country=GB";
-      # The secret holds the raw 64-hex PSK for this exact SSID, not a passphrase.
-      networks.Wifibobs = {
-        pskRaw = "ext:psk_wifibobs";
-        # No FT-* (802.11r): the Pi's FT handshake with the AP is rejected.
-        authProtocols = ["WPA-PSK" "SAE"];
-      };
-    };
+    networking.wireless.iwd.enable = true;
+    environment.persistence."/persist".directories = [
+      {
+        directory = "/var/lib/iwd";
+        mode = "0700";
+      }
+    ];
+
     hardware = {
       wirelessRegulatoryDatabase = true;
       raspberry-pi.wireless.brcmfmac-options.enable = true;
-    };
-    age.secrets.wifi = {
-      file = ../../../secrets/wifi.age;
-      # wpa_supplicant runs as its own user and cannot read a root-only file.
-      owner = "wpa_supplicant";
     };
   };
 }

@@ -51,7 +51,7 @@ on `/persist` before first boot. It is recorded as a recipient in
 `secrets/secrets.nix`; the private half lives only outside the repository at
 `~/.local/share/heimdallr-bootstrap/persist/etc/ssh/ssh_host_ed25519_key`. If it
 is lost, generate a new one, replace the `heimdallr` entry in `secrets.nix`, and
-re-key `tailscale.age` and `wifi.age`.
+re-key `tailscale.age`.
 
 ## 4. Build and install
 
@@ -113,8 +113,22 @@ findmnt /persist                       # mounted from the `persist` subvolume
 journalctl -b -u rollback-root         # the boot-time root reset ran cleanly
 sudo touch /canary && sudo reboot      # /canary must be gone afterwards
 tailscale status                       # joined as `heimdallr` via the agenix key
-iw dev wlan0 link                      # associated with the Wi-Fi network
+sudo iwctl station wld0 show                # connected to the Wi-Fi network
 ```
+
+## 5. Wi-Fi
+
+No network or credentials are in the repository. After a fresh install, join one
+by hand over ethernet or Tailscale:
+
+```bash
+sudo iwctl station wld0 scan
+sudo iwctl station wld0 connect Wifibobs   # prompts for the passphrase
+```
+
+iwd stores the network in `/var/lib/iwd`, which is persisted, so the Pi
+reconnects on its own after every reboot. `sudo iwctl known-networks list` and
+`sudo iwctl known-networks <name> forget` manage the saved ones.
 
 If `tailscale status` shows logged out, the auth key in `secrets/tailscale.age`
 is expired or single-use: run `sudo tailscale up --ssh` from the console, then

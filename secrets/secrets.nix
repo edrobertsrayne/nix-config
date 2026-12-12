@@ -11,7 +11,6 @@ let
   ];
 in {
   "tailscale.age".publicKeys = mimirSystems ++ [heimdallr] ++ users;
-  "wifi.age".publicKeys = [heimdallr] ++ users;
   "homepage.age".publicKeys = systems ++ users;
   "cloudflare-thor.age".publicKeys = systems ++ users;
   "cloudflare-njord.age".publicKeys = njordSystems ++ users;
