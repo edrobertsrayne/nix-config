@@ -1,17 +1,19 @@
 # heimdallr (Raspberry Pi 5) installation
 
-`heimdallr` is the installed host. Its only disk is `/dev/nvme0n1`, and Disko
-erases the whole disk on every installation. `rpi5-installer` is the SD image
-used to run the installation; it is not the running system.
+`heimdallr` is the installed host. Root is on `/dev/nvme0n1` and the boot files
+are on the SD card (`/dev/mmcblk0`); Disko erases both disks on every
+installation. `rpi5-installer` is the image used to run the installation; it is
+not the running system.
 
 Like thor, heimdallr's root is reset on every boot: `/` is a fresh snapshot of
 the `rootfs-blank` Btrfs subvolume that Disko took at format time, and state
 lives in `/persist` (see `modules/persistence.nix`). Tailscale and Wi-Fi
 credentials are agenix secrets.
 
-The Pi boots with its firmware directly loading the kernel from the NVMe
-`FIRMWARE` partition. It does not use U-Boot, so there is no SD card dependency
-after installation.
+The Pi boots firmware, then U-Boot, then extlinux, all from the FAT partition
+on the SD card mounted at `/boot`. U-Boot cannot read NVMe, so the SD card must
+stay in the Pi. Generations can be chosen from the extlinux menu on the serial
+console.
 
 ## 1. Enable NVMe boot in the EEPROM
 
@@ -24,19 +26,20 @@ sudo nix shell nixpkgs#raspberrypi-eeprom -c rpi-eeprom-config --edit
 Set the EEPROM configuration and reboot:
 
 ```ini
-BOOT_ORDER=0xf416
+BOOT_ORDER=0xf41
 ```
 
-Add `PCIE_PROBE=1` as well when using a non-HAT+ M.2 adapter.
+## 2. Write the installer USB stick
 
-## 2. Write the installer SD card
+The SD card is an installation target, so the installer boots from USB.
 
 ```bash
 nix build .#nixosConfigurations.rpi5-installer.config.system.build.sdImage
 zstd -d result/sd-image/*.img.zst -o /tmp/rpi5-installer.img
 ```
 
-Write `/tmp/rpi5-installer.img` to the SD card, insert it, and boot the Pi. The
+Write `/tmp/rpi5-installer.img` to a USB stick, insert it, remove the SD card
+if it holds an old installation, put an empty SD card in, and boot the Pi. The
 installer accepts SSH as `ed` or `root` on port 22 using the keys in
 `modules/settings/user.nix`. Root login is key-only and exists solely because
 `nixos-anywhere` switches to root when it skips kexec.
@@ -65,8 +68,8 @@ ssh-keygen -R <installer address>
 ssh -o StrictHostKeyChecking=accept-new root@<installer address> 'hostname; lsblk -d -o NAME,SIZE,MODEL'
 ```
 
-Check the output shows the installer and the NVMe before continuing; the next
-steps erase `/dev/nvme0n1`.
+Check the output shows the installer, the NVMe and `mmcblk0` before continuing;
+the next steps erase `/dev/nvme0n1` and `/dev/mmcblk0`.
 
 ```bash
 nix build .#nixosConfigurations.heimdallr.config.system.build.toplevel --accept-flake-config
@@ -79,11 +82,12 @@ nix run github:nix-community/nixos-anywhere -- \
   --phases disko,install
 ```
 
-Build locally, not with `--build-on remote`: the vendor kernel comes from the
-`nixos-raspberrypi` binary cache, which is enabled by the flake's `nixConfig`
-here but not on the installer, so a remote build could compile the kernel from
-source. The first build runs about 100 derivations under QEMU. thor needs
+Build locally, not with `--build-on remote`: the installer has no builder to
+spare. The Raspberry Pi kernel from nixos-hardware is in no binary cache, so
+the first build compiles it under QEMU on thor, which takes hours. thor needs
 `boot.binfmt.emulatedSystems` for aarch64 (`modules/hosts/thor/binfmt.nix`).
+The nightly auto-upgrade rebuilds the kernel on the Pi itself whenever the
+nixos-hardware pin moves it.
 
 `--phases disko,install` skips kexec and the automatic reboot, both of which
 need special handling on the Pi. This command is destructive.
@@ -94,17 +98,17 @@ After it finishes:
 ssh root@<installer address> poweroff
 ```
 
-Remove the SD card, power the Pi on, and confirm both filesystems came from
-NVMe:
+Remove the USB stick, power the Pi on, and confirm where each filesystem came
+from:
 
 ```bash
 findmnt -n -o SOURCE,FSTYPE,OPTIONS /
-findmnt -n -o SOURCE,FSTYPE,OPTIONS /boot/firmware
+findmnt -n -o SOURCE,FSTYPE,OPTIONS /boot
 lsblk -f /dev/nvme0n1
 ```
 
-`/` should be `nvme0n1p2[/rootfs]` on Btrfs; `/boot/firmware` should be
-`nvme0n1p1` on VFAT.
+`/` should be `nvme0n1p2[/rootfs]` on Btrfs; `/boot` should be `mmcblk0p1` on
+VFAT.
 
 Then check the host-specific pieces over `ssh ed@heimdallr`. The host key is new,\nso `ssh-keygen -R` the old address if SSH complains:
 
@@ -135,8 +139,30 @@ is expired or single-use: run `sudo tailscale up --ssh` from the console, then
 replace the key. Delete the installer's stale node in the Tailscale admin
 console either way.
 
-If the NVMe installation fails to boot, reinsert the installer SD card and rerun
-the installation. The EEPROM still permits SD boot as its second choice.
+If the installation fails to boot, boot the installer from the USB stick and
+rerun the installation.
+
+## Migrating an installed heimdallr
+
+For a heimdallr installed before the move from `nixos-raspberrypi` to
+`nixos-hardware`, which boots from the NVMe `FIRMWARE` partition. Do this in
+place instead of reinstalling:
+
+1. Format the SD card and mount it at `/boot`:
+   ```bash
+   sudo parted -s /dev/mmcblk0 mklabel gpt mkpart disk-sd-FIRMWARE fat32 1MiB 100% set 1 msftdata on
+   sudo mkfs.vfat -n FIRMWARE /dev/mmcblk0p1
+   sudo mkdir -p /boot && sudo mount /dev/mmcblk0p1 /boot
+   ```
+   The partition name must be `disk-sd-FIRMWARE`: `/boot` is mounted by
+   partlabel. The bootloader installs before the new `fileSystems` entry mounts, so the SD
+   card must already be at `/boot` when the deploy runs.
+2. From thor, deploy it with the build already done there:
+   `nixos-rebuild boot --flake .#heimdallr --target-host ed@heimdallr --sudo`
+3. Set `BOOT_ORDER=0xf41` as in step 1, then reboot.
+4. Once it boots from the SD card, wipe the old firmware partition
+   (`sudo wipefs -a /dev/nvme0n1p1`) so the Pi cannot fall back to a stale
+   generation. The partition itself stays, to keep the layout in `disko.nix`.
 
 ## 6. Monitoring stack
 
