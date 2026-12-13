@@ -24,6 +24,9 @@ in {
 
       blocky = {
         enable = true;
+        # The check runs in the build sandbox, where the query log URL
+        # credential does not exist.
+        enableConfigCheck = holdsQueryLog;
         settings = {
           ports = {
             inherit (ports) dns;
