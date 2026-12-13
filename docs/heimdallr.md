@@ -15,18 +15,14 @@ on the SD card mounted at `/boot`. U-Boot cannot read NVMe, so the SD card must
 stay in the Pi. Generations can be chosen from the extlinux menu on the serial
 console.
 
-## 1. Enable NVMe boot in the EEPROM
+## 1. Check the EEPROM boot order
 
-From an existing Raspberry Pi OS or NixOS installation on the Pi:
+The SD card must come before the NVMe, which the default order (`0xf41`) and
+`0xf461` both satisfy. Boot order is read right to left, so `0xf461` tries SD,
+then NVMe, then USB.
 
 ```bash
-sudo nix shell nixpkgs#raspberrypi-eeprom -c rpi-eeprom-config --edit
-```
-
-Set the EEPROM configuration and reboot:
-
-```ini
-BOOT_ORDER=0xf41
+sudo nix shell nixpkgs#libraspberrypi -c vcgencmd bootloader_config | grep BOOT_ORDER
 ```
 
 ## 2. Write the installer USB stick
@@ -159,7 +155,8 @@ place instead of reinstalling:
    card must already be at `/boot` when the deploy runs.
 2. From thor, deploy it with the build already done there:
    `nixos-rebuild boot --flake .#heimdallr --target-host ed@heimdallr --sudo`
-3. Set `BOOT_ORDER=0xf41` as in step 1, then reboot.
+3. Reboot. The SD card is first in the boot order, so it wins over the old
+   firmware partition on the NVMe.
 4. Once it boots from the SD card, wipe the old firmware partition
    (`sudo wipefs -a /dev/nvme0n1p1`) so the Pi cannot fall back to a stale
    generation. The partition itself stays, to keep the layout in `disko.nix`.
