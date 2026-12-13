@@ -141,11 +141,9 @@ in {
             exclude = [
               # Rebuilt from images.
               "${srvSnap}/docker"
-              # Logs and metrics, not state.
-              "${srvSnap}/loki"
+              # Logs, not state.
               "${srvSnap}/jellyfin/log"
               "${persistSnap}/var/log"
-              "${persistSnap}/var/lib/prometheus"
               # Live database files; the pg_dumpall in /srv/backup covers them.
               "${persistSnap}/var/lib/postgresql"
               # Re-downloadable models, 24G.

@@ -137,3 +137,35 @@ console either way.
 
 If the NVMe installation fails to boot, reinsert the installer SD card and rerun
 the installation. The EEPROM still permits SD boot as its second choice.
+
+## 6. Monitoring stack
+
+heimdallr runs Prometheus, Alertmanager, Loki, Grafana, ntfy, n8n, a second
+blocky and the Postgres that holds both blockies' query log. thor's nginx
+proxies the web UIs over the tailnet.
+
+Give heimdallr's Wi-Fi address a DHCP reservation on the router, and list it as
+the router's secondary DNS server, so devices outside the tailnet use it when
+thor is down.
+
+### Moving n8n and Grafana from thor
+
+Only n8n and Grafana carry state worth keeping; Prometheus, Loki and ntfy start
+empty. Deploy heimdallr first, then, with the units stopped on both hosts:
+
+```bash
+# on thor
+sudo systemctl stop n8n grafana
+# on heimdallr
+sudo systemctl stop docker-n8n grafana
+# from thor
+sudo rsync -aHAX /persist/var/lib/private/n8n/.n8n/ root@heimdallr:/persist/var/lib/n8n/
+sudo rsync -aHAX /srv/grafana/ root@heimdallr:/persist/var/lib/grafana/
+# on heimdallr: the uids differ between hosts
+sudo chown -R grafana:grafana /persist/var/lib/grafana
+sudo chown -R 1000:1000 /persist/var/lib/n8n
+sudo systemctl start docker-n8n grafana
+```
+
+Then `nixos-rebuild test` on thor, which drops the services and adds the
+vhosts.

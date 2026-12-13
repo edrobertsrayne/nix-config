@@ -14,11 +14,14 @@ in {
       Cloudflare = "1.1.1.1";
       Google = "8.8.8.8";
     };
+    exporter = "${config.networking.hostName}:${toString ports.exporters.blackbox}";
   in {
     services.prometheus.exporters.blackbox = {
       enable = true;
       port = ports.exporters.blackbox;
-      listenAddress = "127.0.0.1";
+      # Scraped from another host over the tailnet; the LAN is untrusted
+      # (modules/networking.nix), so only tailscale0 can reach it.
+      listenAddress = "0.0.0.0";
       configFile = pkgs.writeText "blackbox.yml" ''
         modules:
           http_2xx:
@@ -36,12 +39,12 @@ in {
       '';
     };
 
-    services.prometheus.scrapeConfigs = [
+    monitoring.scrapeConfigs = [
       {
         job_name = "blackbox-exporter";
         static_configs = [
           {
-            targets = ["127.0.0.1:${toString ports.exporters.blackbox}"];
+            targets = [exporter];
           }
         ];
       }
@@ -73,7 +76,7 @@ in {
           }
           {
             target_label = "__address__";
-            replacement = "127.0.0.1:${toString ports.exporters.blackbox}";
+            replacement = exporter;
           }
         ];
       }
@@ -100,7 +103,7 @@ in {
           }
           {
             target_label = "__address__";
-            replacement = "127.0.0.1:${toString ports.exporters.blackbox}";
+            replacement = exporter;
           }
         ];
       }

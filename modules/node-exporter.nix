@@ -1,13 +1,6 @@
-{
-  inputs,
-  lib,
-  ...
-}: let
-  inherit (inputs.self.settings) ports hosts;
+{inputs, ...}: let
+  inherit (inputs.self.settings) ports;
 in {
-  # One aspect for every host. The host running Prometheus also gets a
-  # scrape job per host in settings.hosts, so adding a host there is all it
-  # takes to have it scraped.
   flake.modules.nixos.node-exporter = {config, ...}: {
     services.prometheus = {
       exporters.node = {
@@ -23,21 +16,18 @@ in {
         # Off by default; exposes node_systemd_service_restart_total.
         extraFlags = ["--collector.systemd.enable-restarts-metrics"];
       };
+    };
 
-      # The local host keeps the bare job name the dashboards and alerts were
-      # written against; every other host is node-exporter-<host>.
-      scrapeConfigs = lib.mkIf config.services.prometheus.enable (map (host: {
-        job_name =
-          if host == config.networking.hostName
-          then "node-exporter"
-          else "node-exporter-${host}";
+    monitoring.scrapeConfigs = [
+      {
+        job_name = "node-exporter";
         static_configs = [
           {
-            targets = ["${host}:${toString ports.exporters.node}"];
+            targets = ["${config.networking.hostName}:${toString ports.exporters.node}"];
           }
         ];
-      }) (builtins.attrNames hosts));
-    };
+      }
+    ];
 
     monitoring.dashboards = {
       node-exporter-full = ./dashboards/node-exporter-full.json;

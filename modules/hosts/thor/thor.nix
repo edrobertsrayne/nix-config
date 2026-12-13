@@ -10,8 +10,6 @@
         (import ./_microvm-host.nix {inherit inputs;})
         ./_rollback.nix
 
-        alertmanager
-        alertmanager-ntfy
         auto-upgrade
         avahi
         bar-assistant
@@ -25,7 +23,7 @@
         docker
         downloads-proxy
         fancontrol
-        grafana
+        heimdallr-proxy
         home-manager
         homepage
         immich
@@ -34,18 +32,14 @@
         karakeep
         kutt
         libvirt
-        loki
-        n8n
         navidrome
         nfs
         nginx
         nix-gc
-        ntfy
         opentodo
         paperless
         persistence
         portainer
-        prometheus
         restic
         restic-server
         samba

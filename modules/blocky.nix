@@ -6,8 +6,18 @@ in {
     pkgs,
     lib,
     ...
-  }: {
-    imports = [inputs.self.modules.nixos.postgresql];
+  }: let
+    # The query log lives on the host that runs Grafana; the other resolver
+    # writes to it over the tailnet.
+    holdsQueryLog = config.services.grafana.enable;
+    queryLogUrl = "/run/credentials/blocky.service/query-log-url";
+  in {
+    age.secrets.blocky-postgres = {
+      file = ../secrets/blocky-postgres.age;
+      # Read by the password oneshot below; thor hands it to blocky through
+      # LoadCredential as root, so it needs no owner there.
+      owner = lib.mkIf holdsQueryLog "postgres";
+    };
 
     services = {
       resolved.enable = lib.mkForce false;
@@ -53,7 +63,10 @@ in {
           customDNS.mapping.${server.domain} = hosts.thor.tailnetAddress;
           queryLog = {
             type = "postgresql";
-            target = "postgres://blocky@/blocky?host=/run/postgresql&sslmode=disable";
+            target =
+              if holdsQueryLog
+              then "postgres://blocky@/blocky?host=/run/postgresql&sslmode=disable"
+              else "file:${queryLogUrl}";
             logRetentionDays = 30;
           };
           blocking = {
@@ -150,32 +163,24 @@ in {
         };
       };
 
-      postgresql = {
+      postgresql = lib.mkIf holdsQueryLog {
         ensureDatabases = ["blocky"];
-        ensureUsers =
-          [
-            {
-              name = "blocky";
-              ensureDBOwnership = true;
-            }
-          ]
+        ensureUsers = [
+          {
+            name = "blocky";
+            ensureDBOwnership = true;
+          }
           # Grafana reads the query log for the blocky-query dashboard. It
           # connects over the unix socket, so peer auth matches this role to
-          # the grafana system user; no password is involved. Gated because
-          # an unused role would be stranded state on a host without grafana.
-          ++ lib.optional config.services.grafana.enable {name = "grafana";};
+          # the grafana system user; no password is involved.
+          {name = "grafana";}
+        ];
+        # The tailnet address only, not every interface.
+        settings.listen_addresses = lib.mkForce "localhost,${hosts.heimdallr.tailnetAddress}";
+        authentication = lib.mkAfter ''
+          host blocky blocky ${hosts.thor.tailnetAddress}/32 scram-sha-256
+        '';
       };
-
-      prometheus.scrapeConfigs = [
-        {
-          job_name = "blocky";
-          static_configs = [
-            {
-              targets = ["127.0.0.1:${toString ports.blocky}"];
-            }
-          ];
-        }
-      ];
 
       grafana.provision.datasources.settings = {
         deleteDatasources = [
@@ -208,12 +213,38 @@ in {
 
     systemd.services =
       {
-        blocky = {
-          after = ["postgresql.service"];
-          requires = ["postgresql.service"];
-        };
+        blocky =
+          if holdsQueryLog
+          then {
+            after = ["postgresql.service"];
+            requires = ["postgresql.service"];
+          }
+          else {
+            serviceConfig.LoadCredential = "query-log-url:${config.age.secrets.blocky-postgres.path}";
+          };
       }
-      // lib.optionalAttrs config.services.grafana.enable {
+      // lib.optionalAttrs holdsQueryLog {
+        # Postgres has no hook for a password from a file, and the secret holds
+        # the whole connection URL for the other resolver, so pull the password
+        # back out of it.
+        blocky-postgres-password = {
+          description = "Set the blocky role's password from the agenix secret";
+          # The role is created by postgresql-setup, not by postgresql itself.
+          after = ["postgresql-setup.service"];
+          requires = ["postgresql-setup.service"];
+          before = ["blocky.service"];
+          wantedBy = ["multi-user.target"];
+          serviceConfig = {
+            Type = "oneshot";
+            User = "postgres";
+          };
+          script = ''
+            pw=$(${pkgs.gnused}/bin/sed -E 's|^postgres://blocky:([^@]+)@.*|\1|' ${config.age.secrets.blocky-postgres.path})
+            echo "ALTER ROLE blocky PASSWORD :'pw';" \
+              | ${config.services.postgresql.package}/bin/psql -d blocky -v pw="$pw"
+          '';
+        };
+
         # ensureUsers creates the role but cannot grant on a table, and
         # log_entries is created by blocky at runtime rather than by a schema
         # we control. ALTER DEFAULT PRIVILEGES covers tables blocky creates
@@ -245,6 +276,17 @@ in {
       allowedTCPPorts = [ports.dns];
       allowedUDPPorts = [ports.dns];
     };
+
+    monitoring.scrapeConfigs = [
+      {
+        job_name = "blocky";
+        static_configs = [
+          {
+            targets = ["${config.networking.hostName}:${toString ports.blocky}"];
+          }
+        ];
+      }
+    ];
 
     monitoring.dashboards = {
       blocky = ./dashboards/blocky.json;

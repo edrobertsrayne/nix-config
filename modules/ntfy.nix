@@ -1,21 +1,21 @@
 {inputs, ...}: let
-  inherit (inputs.self.settings) server ports;
+  inherit (inputs.self.settings) server ports hosts;
   url = "ntfy.${server.domain}";
   port = ports.ntfy;
 in {
-  flake.modules.nixos.ntfy = {
-    imports = [
-      (inputs.self.lib.mkProxiedService {
-        name = "Ntfy";
-        subdomain = "ntfy";
-        inherit port;
-        group = "Tools";
-        description = "Push notifications";
-        icon = "ntfy.png";
-        probePath = "/v1/health";
-      })
-    ];
+  # thor-side vhost; ntfy runs on heimdallr.
+  flake.modules.nixos.ntfy-proxy = inputs.self.lib.mkProxiedService {
+    name = "Ntfy";
+    subdomain = "ntfy";
+    inherit port;
+    group = "Tools";
+    description = "Push notifications";
+    icon = "ntfy.png";
+    probePath = "/v1/health";
+    host = hosts.heimdallr.tailnetName;
+  };
 
+  flake.modules.nixos.ntfy = {
     services.ntfy-sh = {
       enable = true;
       settings = {

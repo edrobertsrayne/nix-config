@@ -18,6 +18,12 @@ _: {
           description = "HTTP URLs probed by blackbox-exporter, keyed by the display name that becomes each probe's instance label.";
         };
 
+        scrapeConfigs = lib.mkOption {
+          type = lib.types.listOf lib.types.attrs;
+          default = [];
+          description = "Prometheus scrape jobs for the metrics this host exposes, targeting it by hostname. The host running Prometheus collects them from every host.";
+        };
+
         dashboards = lib.mkOption {
           type = lib.types.attrsOf lib.types.path;
           default = {};

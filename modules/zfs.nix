@@ -1,7 +1,7 @@
 {inputs, ...}: let
   inherit (inputs.self.settings) ports;
 in {
-  flake.modules.nixos.zfs = {
+  flake.modules.nixos.zfs = {config, ...}: {
     boot.zfs.forceImportRoot = false;
 
     # OpenZFS lets the ARC grow to nearly all of RAM by default, and Linux
@@ -30,24 +30,22 @@ in {
         };
       };
 
-      prometheus = {
-        exporters.zfs = {
-          enable = true;
-          port = ports.exporters.zfs;
-        };
-
-        scrapeConfigs = [
-          {
-            job_name = "zfs-exporter";
-            static_configs = [
-              {
-                targets = ["thor:${toString ports.exporters.zfs}"];
-              }
-            ];
-          }
-        ];
+      prometheus.exporters.zfs = {
+        enable = true;
+        port = ports.exporters.zfs;
       };
     };
+
+    monitoring.scrapeConfigs = [
+      {
+        job_name = "zfs-exporter";
+        static_configs = [
+          {
+            targets = ["${config.networking.hostName}:${toString ports.exporters.zfs}"];
+          }
+        ];
+      }
+    ];
 
     # Spans ZFS, MergerFS and SMART; filed here as the primary owner.
     monitoring.dashboards.storage-health = ./dashboards/storage-health.json;

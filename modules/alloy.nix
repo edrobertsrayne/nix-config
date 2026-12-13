@@ -1,12 +1,11 @@
 {inputs, ...}: let
-  inherit (inputs.self.settings) ports;
+  inherit (inputs.self.settings) ports hosts;
 in {
-  # Ships the systemd journal to Loki on thor. One aspect for every host:
+  # Ships the systemd journal to Loki on heimdallr. One aspect for every host:
   # the only thing that differs is the `host` label, which follows the
   # hostname.
   flake.modules.nixos.alloy = {
     config,
-    lib,
     pkgs,
     ...
   }: let
@@ -57,7 +56,7 @@ in {
 
       loki.write "default" {
         endpoint {
-          url = "http://thor:${toString ports.loki}/loki/api/v1/push"
+          url = "http://${hosts.heimdallr.tailnetName}:${toString ports.loki}/loki/api/v1/push"
         }
       }
     '';
@@ -66,22 +65,25 @@ in {
       alloy = {
         enable = true;
         configPath = alloyConfig;
-        extraFlags = ["--disable-reporting"];
+        # alloy binds 127.0.0.1 by default; Prometheus on heimdallr scrapes it
+        # over the tailnet (the LAN is untrusted, modules/networking.nix).
+        extraFlags = [
+          "--disable-reporting"
+          "--server.http.listen-addr=0.0.0.0:${toString ports.alloy}"
+        ];
       };
-
-      # alloy binds 127.0.0.1 by default, so only a Prometheus on the same
-      # host can scrape it. Gated so the guests carry no dead scrape job.
-      prometheus.scrapeConfigs = lib.mkIf config.services.prometheus.enable [
-        {
-          job_name = "alloy";
-          static_configs = [
-            {
-              targets = ["127.0.0.1:${toString ports.alloy}"];
-            }
-          ];
-        }
-      ];
     };
+
+    monitoring.scrapeConfigs = [
+      {
+        job_name = "alloy";
+        static_configs = [
+          {
+            targets = ["${config.networking.hostName}:${toString ports.alloy}"];
+          }
+        ];
+      }
+    ];
 
     environment.persistence."/persist".directories = ["/var/lib/private/alloy"];
   };

@@ -36,6 +36,19 @@
       };
     };
 
+    heimdallr = {
+      tailnetName = mkOption {
+        type = types.str;
+        default = "heimdallr";
+      };
+
+      # Postgres listens on this address only, rather than on every interface.
+      tailnetAddress = mkOption {
+        type = types.str;
+        default = "100.81.49.112";
+      };
+    };
+
     njord = {
       address = mkOption {
         type = types.str;

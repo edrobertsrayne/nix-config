@@ -21,11 +21,18 @@ option explanations. Runbooks that code cannot express live in `docs/`.
 - Merging to `main` is deploying: thor's nightly auto-upgrade builds `main`
   from GitHub and boots into it at the next reboot, replacing any local
   generation that is not on `main`.
-- nginx runs only on thor. A service on mimir needs a separate `<name>-proxy`
-  module (`mkProxiedService`) imported on thor; if either half is on the
-  wrong host, evaluation still succeeds and the vhost is just missing or dead.
+- nginx runs only on thor. A service on mimir or heimdallr needs a separate
+  `<name>-proxy` module (`mkProxiedService`) imported on thor; if either half
+  is on the wrong host, evaluation still succeeds and the vhost is just
+  missing or dead.
+- heimdallr runs the monitoring stack (Prometheus, Alertmanager, Loki,
+  Grafana), ntfy and n8n. Each host declares its own scrape jobs and
+  dashboards under `monitoring.*`; Prometheus and Grafana on heimdallr collect
+  them from every host. heimdallr is not built by thor's rebuild: deploy it
+  with `nixos-rebuild switch --flake .#heimdallr --target-host ed@heimdallr
+  --sudo` from thor, or let its nightly auto-upgrade take `main`.
 - `nix flake check` treats alert rules as plain strings. Check PromQL with
-  `nix eval --raw .#nixosConfigurations.thor.config.services.prometheus.rules
+  `nix eval --raw .#nixosConfigurations.heimdallr.config.services.prometheus.rules
   --apply 'r: builtins.elemAt r 0' > rules.yml` and
   `nix shell nixpkgs#prometheus.cli -c promtool check rules rules.yml`.
 - thor's root is wiped every boot. State that must survive is declared in the
