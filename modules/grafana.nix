@@ -85,6 +85,15 @@ in {
       }
     ];
 
-    environment.persistence."/persist".directories = ["/var/lib/grafana"];
+    environment.persistence."/persist".directories = [
+      {
+        # Owned here, not left to the module: a root-owned bind mount cannot
+        # be written by grafana, and tmpfiles may run before the mount exists.
+        directory = "/var/lib/grafana";
+        user = "grafana";
+        group = "grafana";
+        mode = "0700";
+      }
+    ];
   };
 }

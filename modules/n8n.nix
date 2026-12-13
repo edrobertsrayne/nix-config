@@ -26,6 +26,9 @@ in {
     # an aarch64 host would compile it from source. The official image is
     # multi-arch. Floating tag + --pull=always follows the repo convention for
     # rolling images (kutt.nix).
+    # NixOS defaults to podman, whose storage is not persisted here.
+    virtualisation.oci-containers.backend = "docker";
+
     virtualisation.oci-containers.containers.n8n = {
       image = "docker.n8n.io/n8nio/n8n:latest";
       autoStart = true;
@@ -47,9 +50,15 @@ in {
       extraOptions = ["--pull=always"];
     };
 
-    # The container's node user is uid 1000.
-    systemd.tmpfiles.rules = ["d /var/lib/n8n 0700 1000 1000 -"];
-
-    environment.persistence."/persist".directories = ["/var/lib/n8n" "/var/lib/docker"];
+    environment.persistence."/persist".directories = [
+      {
+        # The container's node user is uid 1000.
+        directory = "/var/lib/n8n";
+        user = "1000";
+        group = "1000";
+        mode = "0700";
+      }
+      "/var/lib/docker"
+    ];
   };
 }

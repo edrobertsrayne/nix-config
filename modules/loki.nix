@@ -188,7 +188,16 @@ in {
       }
     ];
 
-    environment.persistence."/persist".directories = ["/var/lib/loki"];
+    environment.persistence."/persist".directories = [
+      {
+        # Owned here, not left to the module: a root-owned bind mount cannot
+        # be written by loki, and tmpfiles may run before the mount exists.
+        directory = "/var/lib/loki";
+        user = "loki";
+        group = "loki";
+        mode = "0700";
+      }
+    ];
 
     monitoring.dashboards.system-errors-warnings = ./dashboards/system-errors-warnings.json;
 
