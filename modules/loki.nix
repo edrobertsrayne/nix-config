@@ -1,7 +1,11 @@
 {inputs, ...}: let
   inherit (inputs.self.settings) ports;
 in {
-  flake.modules.nixos.loki = {pkgs, ...}: let
+  flake.modules.nixos.loki = {
+    config,
+    pkgs,
+    ...
+  }: let
     logAlertRules = pkgs.writeText "log-alerts.yml" ''
       groups:
         - name: log-alerts
@@ -80,7 +84,6 @@ in {
     services = {
       loki = {
         enable = true;
-        dataDir = "/srv/loki";
         configuration = {
           server.http_listen_port = ports.loki;
           auth_enabled = false;
@@ -115,10 +118,10 @@ in {
 
           storage_config = {
             tsdb_shipper = {
-              active_index_directory = "/srv/loki/tsdb-index";
-              cache_location = "/srv/loki/tsdb-cache";
+              active_index_directory = "/var/lib/loki/tsdb-index";
+              cache_location = "/var/lib/loki/tsdb-cache";
             };
-            filesystem.directory = "/srv/loki/chunks";
+            filesystem.directory = "/var/lib/loki/chunks";
           };
 
           limits_config = {
@@ -133,7 +136,7 @@ in {
           };
 
           compactor = {
-            working_directory = "/srv/loki/compactor";
+            working_directory = "/var/lib/loki/compactor";
             compaction_interval = "10m";
             retention_enabled = true;
             retention_delete_delay = "2h";
@@ -144,26 +147,15 @@ in {
           ruler = {
             storage = {
               type = "local";
-              local.directory = "/srv/loki/rules";
+              local.directory = "/var/lib/loki/rules";
             };
-            rule_path = "/srv/loki/rules-temp";
+            rule_path = "/var/lib/loki/rules-temp";
             alertmanager_url = "http://127.0.0.1:${toString ports.alertmanager}";
             ring.kvstore.store = "inmemory";
             enable_api = true;
           };
         };
       };
-
-      prometheus.scrapeConfigs = [
-        {
-          job_name = "loki";
-          static_configs = [
-            {
-              targets = ["127.0.0.1:${toString ports.loki}"];
-            }
-          ];
-        }
-      ];
 
       grafana.provision.datasources.settings = {
         deleteDatasources = [
@@ -179,11 +171,33 @@ in {
             uid = "loki";
             type = "loki";
             access = "proxy";
-            url = "http://thor:${toString ports.loki}";
+            url = "http://127.0.0.1:${toString ports.loki}";
           }
         ];
       };
     };
+
+    monitoring.scrapeConfigs = [
+      {
+        job_name = "loki";
+        static_configs = [
+          {
+            targets = ["${config.networking.hostName}:${toString ports.loki}"];
+          }
+        ];
+      }
+    ];
+
+    environment.persistence."/persist".directories = [
+      {
+        # Owned here, not left to the module: a root-owned bind mount cannot
+        # be written by loki, and tmpfiles may run before the mount exists.
+        directory = "/var/lib/loki";
+        user = "loki";
+        group = "loki";
+        mode = "0700";
+      }
+    ];
 
     monitoring.dashboards.system-errors-warnings = ./dashboards/system-errors-warnings.json;
 
@@ -194,10 +208,10 @@ in {
     # L+, not L: plain L only creates the symlink if the path doesn't exist, so
     # it silently stops tracking rule changes after the first deploy.
     systemd.tmpfiles.rules = [
-      "d /srv/loki/rules 0750 loki loki -"
-      "d /srv/loki/rules/fake 0750 loki loki -"
-      "d /srv/loki/rules-temp 0750 loki loki -"
-      "L+ /srv/loki/rules/fake/log-alerts.yml - - - - ${logAlertRules}"
+      "d /var/lib/loki/rules 0750 loki loki -"
+      "d /var/lib/loki/rules/fake 0750 loki loki -"
+      "d /var/lib/loki/rules-temp 0750 loki loki -"
+      "L+ /var/lib/loki/rules/fake/log-alerts.yml - - - - ${logAlertRules}"
     ];
   };
 }

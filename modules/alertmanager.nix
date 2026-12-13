@@ -1,7 +1,7 @@
 {inputs, ...}: let
   inherit (inputs.self.settings) ports;
 in {
-  flake.modules.nixos.alertmanager = _: {
+  flake.modules.nixos.alertmanager = {config, ...}: {
     services.prometheus = {
       alertmanager = {
         enable = true;
@@ -48,18 +48,18 @@ in {
           static_configs = [{targets = ["127.0.0.1:${toString ports.alertmanager}"];}];
         }
       ];
-
-      scrapeConfigs = [
-        {
-          job_name = "alertmanager";
-          static_configs = [
-            {
-              targets = ["127.0.0.1:${toString ports.alertmanager}"];
-            }
-          ];
-        }
-      ];
     };
+
+    monitoring.scrapeConfigs = [
+      {
+        job_name = "alertmanager";
+        static_configs = [
+          {
+            targets = ["${config.networking.hostName}:${toString ports.alertmanager}"];
+          }
+        ];
+      }
+    ];
 
     environment.persistence."/persist".directories = ["/var/lib/private/alertmanager"];
   };

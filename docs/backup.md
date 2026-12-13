@@ -1,8 +1,8 @@
 # Backups
 
 thor backs up its own state and the Immich library to restic repositories on
-its other disks. It also runs a restic REST server that odin and freyja back up
-to. Everything is local to thor. There is no off-site copy.
+its other disks. It also runs a restic REST server that odin, freyja and
+heimdallr back up to. Everything is local to thor. There is no off-site copy.
 
 ## Layout
 
@@ -12,6 +12,7 @@ to. Everything is local to thor. There is no off-site copy.
 | `thor-state-ssd` | a `restic copy` of `thor-state` | `/mnt/ssd/restic/thor-state` | SSD |
 | `thor-immich` | `/mnt/ssd/immich` | `/mnt/storage/restic/thor-immich` | HDD (mergerfs) |
 | `odin`, `freyja` | the laptops, over the tailnet | `/mnt/storage/restic/clients/<host>` | HDD (mergerfs) |
+| `heimdallr` | n8n, Grafana and ntfy state, nightly at 03:00 (`modules/hosts/heimdallr/backup.nix`) | `/mnt/storage/restic/clients/heimdallr` | HDD (mergerfs) |
 
 Every repo is on a different physical disk from its source. thor-state has
 two backups, so it still has one after the HDD or the SSD fails. Immich and the
@@ -135,6 +136,10 @@ day.
    sudo restic-thor-state ls latest | grep -c '^/persist/'
    sudo restic-thor-state ls latest | grep -c '^/srv/'
    ```
+
+heimdallr's job copies the live SQLite files, so a copy taken mid-write can
+need SQLite's own recovery on restore. Metrics, logs and the blocky query log
+are not backed up.
 
 ## Laptop backups (odin, freyja)
 

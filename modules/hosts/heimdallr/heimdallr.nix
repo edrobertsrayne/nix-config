@@ -20,13 +20,43 @@
       ++ (with inputs.self.modules.nixos; [
         raspberry-pi
 
+        alertmanager
+        alertmanager-ntfy
+        alloy
+        auto-upgrade
+        blocky
+        grafana
+        heimdallr-backup
+        loki
+        n8n
         networking
         nix
+        nix-gc
+        node-exporter
+        ntfy
         persistence
+        postgresql
+        prometheus
+        server
         ssh
         tailscale
         user
       ]);
+
+    # The flake's nixConfig substituter only applies to flake CLI calls, not
+    # to the nightly nixos-upgrade, which would otherwise build the vendor
+    # kernel from source on the Pi.
+    nix.settings = {
+      extra-substituters = ["https://nixos-raspberrypi.cachix.org"];
+      extra-trusted-public-keys = [
+        "nixos-raspberrypi.cachix.org-1:4iMO9LXa8BqhU+Rpg6LQKiGa2lsNh/j2oiYLNOQ5sPI="
+      ];
+    };
+
+    # Postgres and n8n's published port bind the tailnet address, which may not
+    # exist yet when they start; without this Postgres would come up listening
+    # on localhost only.
+    boot.kernel.sysctl."net.ipv4.ip_nonlocal_bind" = 1;
 
     networking.hostName = "heimdallr";
     system.stateVersion = "26.11";

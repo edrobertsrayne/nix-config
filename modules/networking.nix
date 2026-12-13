@@ -15,7 +15,7 @@
       #
       # Ports deliberately open on br0 (the untrusted LAN), and why:
       #   22/tcp                   ssh.nix              key-only admin access
-      #   53/tcp+udp               blocky.nix            thor *is* the LAN's DNS server
+      #   53/tcp+udp               blocky.nix            thor and heimdallr are the LAN's DNS servers
       #   5353/udp + mDNS          avahi.nix             service discovery is link-local
       #   137-139,445/tcp          samba.nix             guest-read media/music (Sonos etc.)
       #   8096/tcp,1900+7359/udp   jellyfin.nix          LAN players; Jellyfin auths itself

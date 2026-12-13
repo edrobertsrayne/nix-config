@@ -2,7 +2,7 @@
   inherit (inputs.self.settings) ports;
 in {
   # Receives backups from odin and freyja (Omarchy, not managed here; see the
-  # client runbook in docs/backup.md). Tailnet-only: no openFirewall, and
+  # client runbook in docs/backup.md) and from heimdallr. Tailnet-only: no openFirewall, and
   # tailscale0 is the only trusted interface (tailscale.nix).
   flake.modules.nixos.restic-server = {
     config,
@@ -11,7 +11,7 @@ in {
     ...
   }: let
     dataDir = "/mnt/storage/restic/clients";
-    clients = ["odin" "freyja"];
+    clients = ["odin" "freyja" "heimdallr"];
     htpasswd = "/run/restic-rest-server-htpasswd";
   in {
     imports = [inputs.self.modules.nixos.restic];

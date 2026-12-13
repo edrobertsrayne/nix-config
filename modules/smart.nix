@@ -3,7 +3,7 @@
 in {
   # Drive health: smartd keeps the SMART attributes fresh, smartctl-exporter
   # publishes them, and modules/alert-rules.nix alerts on them.
-  flake.modules.nixos.smart = _: {
+  flake.modules.nixos.smart = {config, ...}: {
     services = {
       # Kept for the drive-side work, not for notification: smartd enables
       # offline data collection and attribute autosave, which is what keeps the
@@ -16,24 +16,22 @@ in {
         notifications.test = false;
       };
 
-      prometheus = {
-        exporters.smartctl = {
-          enable = true;
-          port = ports.exporters.smartctl;
-        };
-
-        scrapeConfigs = [
-          {
-            job_name = "smartctl-exporter";
-            static_configs = [
-              {
-                targets = ["thor:${toString ports.exporters.smartctl}"];
-              }
-            ];
-          }
-        ];
+      prometheus.exporters.smartctl = {
+        enable = true;
+        port = ports.exporters.smartctl;
       };
     };
+
+    monitoring.scrapeConfigs = [
+      {
+        job_name = "smartctl-exporter";
+        static_configs = [
+          {
+            targets = ["${config.networking.hostName}:${toString ports.exporters.smartctl}"];
+          }
+        ];
+      }
+    ];
 
     monitoring.dashboards.smartctl = ./dashboards/smartctl.json;
   };
