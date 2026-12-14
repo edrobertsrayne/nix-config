@@ -17,6 +17,12 @@ _: {
         description = "Public hostnames this host serves straight through its own Cloudflare tunnel, mapped to the local origin URL. The host's tunnel aspect serves them and owns their DNS records.";
       };
 
+      tailnet.services = lib.mkOption {
+        type = lib.types.attrsOf lib.types.str;
+        default = {};
+        description = "Tailscale Services this host serves, keyed by service name (reachable as https://<name>.<tailnet>.ts.net), mapped to the local HTTP origin. The name follows whichever host declares it.";
+      };
+
       monitoring = {
         probeTargets = lib.mkOption {
           type = lib.types.attrsOf lib.types.str;

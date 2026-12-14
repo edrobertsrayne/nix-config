@@ -9,15 +9,19 @@ is down.
 - A second blocky DNS server, and the Postgres holding both blockies' query
   log. Postgres and n8n's published port bind the tailnet address
   (`modules/settings/hosts.nix`).
-- thor's nginx proxies the web UIs over the tailnet (`proxy.nix`, imported on
-  thor).
 - Its own Cloudflare tunnel (`cloudflared-heimdallr`) publishes Grafana, ntfy
-  and n8n directly. Their `CNAME`s are owned by `cloudflared-heimdallr-dns`,
-  which syncs them from the tunnel's ingress at boot and whenever the ingress
-  changes (and deletes any
-  that the ingress drops), overriding the wildcard that points at thor's
-  tunnel. Don't edit them in the dashboard. Tailnet clients still reach them
-  through thor's nginx.
+  and n8n directly, so they work when thor is down. Their `CNAME`s are owned
+  by `cloudflared-heimdallr-dns`, which syncs them from `tunnel.ingress` at
+  boot and whenever it changes, deleting any it drops. They override the
+  wildcard that points at thor's tunnel; don't edit them in the dashboard.
+  blocky leaves these names out of its split-horizon answers, so tailnet
+  clients use the tunnel too (behind Access).
+- Grafana and n8n are also Tailscale Services at
+  `https://<name>.<tailnet>.ts.net`, without Access, from whichever host
+  declares them in `tailnet.services`. The tailnet policy must auto-approve
+  `tag:server` hosts for them and grant members access.
+- thor's nginx still has vhosts for these (`proxy.nix`, imported on thor),
+  though blocky no longer points anything at them.
 - Give it a DHCP reservation on the router and list it as the router's
   secondary DNS, so devices off the tailnet still resolve when thor is down.
 

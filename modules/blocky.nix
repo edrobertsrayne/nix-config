@@ -1,5 +1,5 @@
 {inputs, ...}: let
-  inherit (inputs.self.settings) ports hosts server;
+  inherit (inputs.self.settings) ports hosts;
 in {
   flake.modules.nixos.blocky = {
     config,
@@ -62,8 +62,21 @@ in {
             upstream = "https://dns10.quad9.net/dns-query";
             ips = ["9.9.9.10"];
           };
-          # Resolves *.greensroad.uk straight to thor for tailnet clients.
-          customDNS.mapping.${server.domain} = hosts.thor.tailnetAddress;
+          # Tailnet clients reach each vhost straight at the host running its
+          # nginx. Per name, not one mapping for the domain (blocky maps every
+          # subdomain of a mapped name), so names a host publishes through its
+          # own tunnel resolve publicly and still work when thor is down.
+          customDNS.mapping = let
+            tunnelled = lib.concatMap (c: lib.attrNames c.tunnel.ingress) inputs.self.lib.hostConfigs;
+          in
+            lib.foldl' (acc: c:
+              acc
+              // lib.optionalAttrs c.services.nginx.enable (
+                lib.genAttrs
+                (lib.subtractLists (["_"] ++ tunnelled) (lib.attrNames c.services.nginx.virtualHosts))
+                (_: hosts.${c.networking.hostName}.tailnetAddress)
+              )) {}
+            inputs.self.lib.hostConfigs;
           queryLog = {
             type = "postgresql";
             target =
