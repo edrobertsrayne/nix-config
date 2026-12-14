@@ -60,6 +60,8 @@
 
     boot = {
       loader.generic-extlinux-compatible.configurationLimit = 10;
+      # The Pi has no TPM, and the Pi kernel has no tpm-crb for the initrd to load.
+      initrd.systemd.tpm2.enable = false;
       # The brcmfmac options are Raspberry Pi OS's rpi-brcmfmac.conf: its
       # firmware roaming and WPA handshake offload drop connections.
       extraModprobeConfig = ''
