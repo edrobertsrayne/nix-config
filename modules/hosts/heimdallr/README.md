@@ -12,9 +12,12 @@ is down.
 - thor's nginx proxies the web UIs over the tailnet (`proxy.nix`, imported on
   thor).
 - Its own Cloudflare tunnel (`cloudflared-heimdallr`) publishes Grafana, ntfy
-  and n8n directly. The tunnel is locally managed, and the three `CNAME`s for
-  those names point at it, overriding the wildcard that points at thor's
-  tunnel. Tailnet clients still reach them through thor's nginx.
+  and n8n directly. Their `CNAME`s are owned by `cloudflared-heimdallr-dns`,
+  which syncs them from the tunnel's ingress at boot and whenever the ingress
+  changes (and deletes any
+  that the ingress drops), overriding the wildcard that points at thor's
+  tunnel. Don't edit them in the dashboard. Tailnet clients still reach them
+  through thor's nginx.
 - Give it a DHCP reservation on the router and list it as the router's
   secondary DNS, so devices off the tailnet still resolve when thor is down.
 

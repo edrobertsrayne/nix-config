@@ -16,6 +16,7 @@ in {
   "cloudflare-thor.age".publicKeys = systems ++ users;
   "cloudflare-njord.age".publicKeys = njordSystems ++ users;
   "cloudflare-heimdallr.age".publicKeys = heimdallrSystems ++ users;
+  "cloudflare-heimdallr-dns.age".publicKeys = heimdallrSystems ++ users;
   "cloudflare-dns.age".publicKeys = systems ++ users;
   "karakeep.age".publicKeys = systems ++ users;
   "kutt.age".publicKeys = systems ++ users;
