@@ -53,7 +53,7 @@ in {
           # Dashboards are contributed by the module owning the metrics they
           # display (monitoring.dashboards, from every host) and are read-only in the browser:
           # edits go through the repo. Vendored community dashboards:
-          # docs/grafana-dashboards.md.
+          # README.md#monitoring.
           dashboards.settings.providers = [
             {
               name = "home-server";

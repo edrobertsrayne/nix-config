@@ -4,7 +4,7 @@ in {
   # Local backups of thor's own data. Every repo sits on a different physical
   # disk from its source. thor-state also gets a second copy on the SSD, so
   # losing the HDD or the SSD still leaves one backup of the NVMe state. See
-  # docs/backup.md for restores and the client runbook.
+  # modules/hosts/thor/README.md for restores.
   flake.modules.nixos.restic = {
     config,
     lib,

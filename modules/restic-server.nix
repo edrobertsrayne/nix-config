@@ -2,7 +2,7 @@
   inherit (inputs.self.settings) ports;
 in {
   # Receives backups from odin and freyja (Omarchy, not managed here; see the
-  # client runbook in docs/backup.md) and from heimdallr. Tailnet-only: no openFirewall, and
+  # client setup in modules/hosts/thor/README.md) and from heimdallr. Tailnet-only: no openFirewall, and
   # tailscale0 is the only trusted interface (tailscale.nix).
   flake.modules.nixos.restic-server = {
     config,
