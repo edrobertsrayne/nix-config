@@ -45,7 +45,9 @@ Not declared here:
   down), with split-horizon answers for the domain. Both write their query
   log to the Postgres on heimdallr.
 - Cloudflare tunnels publish services without open ports: `cloudflared` on
-  thor, and `cloudflared-njord` on njord for `robertsrayne.uk`.
+  thor, `cloudflared-heimdallr` on heimdallr (Grafana, ntfy and n8n directly,
+  so they stay reachable when thor is down) and `cloudflared-njord` on njord
+  for `robertsrayne.uk`.
 
 ## Deployment
 

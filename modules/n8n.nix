@@ -37,7 +37,11 @@ in {
       # Reached by thor's nginx (Access-gated, or the tailnet). Auth is n8n's
       # own user management plus Access on the vhost; no extra nginx
       # basic-auth layer, per repo policy.
-      ports = ["${hosts.heimdallr.tailnetAddress}:${toString port}:5678"];
+      # Loopback too, for heimdallr's own cloudflared tunnel.
+      ports = [
+        "${hosts.heimdallr.tailnetAddress}:${toString port}:5678"
+        "127.0.0.1:${toString port}:5678"
+      ];
       volumes = ["/var/lib/n8n:/home/node/.n8n"];
       environment = {
         N8N_HOST = url;
