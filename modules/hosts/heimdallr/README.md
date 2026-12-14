@@ -7,8 +7,8 @@ is down.
 
 - Prometheus, Alertmanager (to ntfy), Loki, Grafana, ntfy and n8n.
 - A second blocky DNS server, and the Postgres holding both blockies' query
-  log. Postgres and n8n's published port bind the tailnet address
-  (`modules/settings/hosts.nix`).
+  log. Postgres listens on localhost and is published as the Tailscale
+  Service `svc:postgres` (raw TCP), which thor's blocky connects to.
 - Its own Cloudflare tunnel (`cloudflared.nix`) publishes Grafana, ntfy
   and n8n directly, so they work when thor is down. Their `CNAME`s are owned
   by `cloudflared-heimdallr-dns`, which syncs them from `tunnel.ingress` at

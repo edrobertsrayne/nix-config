@@ -55,7 +55,7 @@ in {
     };
 
     tunnel.ingress.${url} = "http://127.0.0.1:${toString port}";
-    tailnet.services.n8n = "http://127.0.0.1:${toString port}";
+    tailnet.services.n8n."https:443" = "http://127.0.0.1:${toString port}";
 
     environment.persistence."/persist".directories = [
       {

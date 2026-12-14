@@ -7,11 +7,18 @@ in {
     lib,
     ...
   }: let
-    # The query log lives on the host that runs Grafana; the other resolver
-    # writes to it over the tailnet.
+    # The query log lives on the host that runs Grafana, which publishes its
+    # Postgres as svc:postgres; the other resolver writes to that name (the
+    # host in the blocky-postgres URL), so it never names the host.
     holdsQueryLog = config.services.grafana.enable;
     queryLogUrl = "/run/credentials/blocky.service/query-log-url";
   in {
+    # Tailscale proxies these from 127.0.0.1, which the default pg_hba
+    # already accepts with a password; the tailnet grant decides who gets here.
+    tailnet.services = lib.mkIf holdsQueryLog {
+      postgres."tcp:5432" = "tcp://127.0.0.1:${toString config.services.postgresql.settings.port}";
+    };
+
     age.secrets.blocky-postgres = {
       file = ../secrets/blocky-postgres.age;
       # Read by the password oneshot below; thor hands it to blocky through
@@ -191,11 +198,6 @@ in {
           # the grafana system user; no password is involved.
           {name = "grafana";}
         ];
-        # The tailnet address only, not every interface.
-        settings.listen_addresses = lib.mkForce "localhost,${hosts.heimdallr.tailnetAddress}";
-        authentication = lib.mkAfter ''
-          host blocky blocky ${hosts.thor.tailnetAddress}/32 scram-sha-256
-        '';
       };
 
       grafana.provision.datasources.settings = {

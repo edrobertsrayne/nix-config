@@ -42,7 +42,8 @@
         default = "heimdallr";
       };
 
-      # Postgres listens on this address only, rather than on every interface.
+      # n8n publishes its port on this address only, rather than on every
+      # interface.
       tailnetAddress = mkOption {
         type = types.str;
         default = "100.81.49.112";

@@ -40,9 +40,8 @@
         user
       ]);
 
-    # Postgres and n8n's published port bind the tailnet address, which may not
-    # exist yet when they start; without this Postgres would come up listening
-    # on localhost only.
+    # n8n's published port binds the tailnet address, which may not exist yet
+    # when the container starts.
     boot.kernel.sysctl."net.ipv4.ip_nonlocal_bind" = 1;
 
     networking.hostName = "heimdallr";

@@ -23,10 +23,11 @@ _: {
             fi
           done
 
-        ${lib.concatLines (lib.mapAttrsToList (name: origin: ''
-            tailscale serve --service=${lib.escapeShellArg "svc:${name}"} --https=443 ${lib.escapeShellArg origin}
-          '')
-          config.tailnet.services)}
+        ${lib.concatLines (lib.concatLists (lib.mapAttrsToList (name:
+          lib.mapAttrsToList (listener: origin: let
+            parts = lib.splitString ":" listener;
+          in "tailscale serve --service=${lib.escapeShellArg "svc:${name}"} --${lib.head parts}=${lib.last parts} ${lib.escapeShellArg origin}"))
+        config.tailnet.services))}
       '';
     };
   in {

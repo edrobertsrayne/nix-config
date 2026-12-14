@@ -18,9 +18,13 @@ _: {
       };
 
       tailnet.services = lib.mkOption {
-        type = lib.types.attrsOf lib.types.str;
+        type = lib.types.attrsOf (lib.types.attrsOf lib.types.str);
         default = {};
-        description = "Tailscale Services this host serves, keyed by service name (reachable as https://<name>.<tailnet>.ts.net), mapped to the local HTTP origin. The name follows whichever host declares it.";
+        example = {
+          grafana."https:443" = "http://127.0.0.1:3000";
+          postgres."tcp:5432" = "tcp://127.0.0.1:5432";
+        };
+        description = "Tailscale Services this host serves, keyed by service name (reachable as <name>.<tailnet>.ts.net). Each maps a `tailscale serve` listener (`https:<port>`, `http:<port>`, `tcp:<port>`, `tls-terminated-tcp:<port>`) to its local origin. The name follows whichever host declares it.";
       };
 
       monitoring = {

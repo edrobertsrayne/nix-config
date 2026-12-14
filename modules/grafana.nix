@@ -75,7 +75,7 @@ in {
     };
 
     tunnel.ingress."grafana.${server.domain}" = "http://127.0.0.1:${toString ports.grafana}";
-    tailnet.services.grafana = "http://127.0.0.1:${toString ports.grafana}";
+    tailnet.services.grafana."https:443" = "http://127.0.0.1:${toString ports.grafana}";
 
     monitoring.scrapeConfigs = [
       {
