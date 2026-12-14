@@ -113,7 +113,7 @@ findmnt /persist                       # mounted from the `persist` subvolume
 journalctl -b -u rollback-root         # the boot-time root reset ran cleanly
 sudo touch /canary && sudo reboot      # /canary must be gone afterwards
 tailscale status                       # joined as `heimdallr` via the agenix key
-sudo iwctl station wld0 show                # connected to the Wi-Fi network
+sudo iwctl station wlan0 show                # connected to the Wi-Fi network
 ```
 
 ## 5. Wi-Fi
@@ -122,8 +122,8 @@ No network or credentials are in the repository. After a fresh install, join one
 by hand over ethernet or Tailscale:
 
 ```bash
-sudo iwctl station wld0 scan
-sudo iwctl station wld0 connect Wifibobs   # prompts for the passphrase
+sudo iwctl station wlan0 scan
+sudo iwctl station wlan0 connect Wifibobs   # prompts for the passphrase
 ```
 
 iwd stores the network in `/var/lib/iwd`, which is persisted, so the Pi
@@ -153,9 +153,17 @@ place instead of reinstalling:
    The partition name must be `disk-sd-FIRMWARE`: `/boot` is mounted by
    partlabel. The bootloader installs before the new `fileSystems` entry mounts, so the SD
    card must already be at `/boot` when the deploy runs.
-2. From thor, deploy it with the build already done there:
-   `nixos-rebuild boot --flake .#heimdallr --target-host ed@heimdallr --sudo`
-3. Reboot. The SD card is first in the boot order, so it wins over the old
+2. From thor, build on heimdallr and deploy:
+   `nixos-rebuild boot --flake .#heimdallr --build-host ed@heimdallr --target-host ed@heimdallr --sudo`
+3. `boot` does not run activation scripts, so the firmware, U-Boot and
+   `config.txt` do not reach the SD card. Install them by hand from the new
+   system the deploy printed:
+   ```bash
+   grep -o '/nix/store/[^ ]*install-rpi-firmware' <new system>/activate | sort -u
+   sudo <that path>/bin/install-rpi-firmware /boot
+   ls /boot   # u-boot.bin and config.txt must be there
+   ```
+   Then reboot. The SD card is first in the boot order, so it wins over the old
    firmware partition on the NVMe.
 4. Once it boots from the SD card, wipe the old firmware partition
    (`sudo wipefs -a /dev/nvme0n1p1`) so the Pi cannot fall back to a stale

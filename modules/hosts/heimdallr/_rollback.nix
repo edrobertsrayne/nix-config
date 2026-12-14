@@ -17,7 +17,7 @@ in {
     wantedBy = ["initrd.target"];
     unitConfig.DefaultDependencies = "no";
     serviceConfig.Type = "oneshot";
-    path = [pkgs.btrfs-progs pkgs.util-linux];
+    path = with pkgs; [btrfs-progs util-linux coreutils gnused];
     script = ''
       MNT=$(mktemp -d)
       mount -o subvol=/ ${rootDevice} "$MNT"
