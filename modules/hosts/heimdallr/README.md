@@ -9,7 +9,7 @@ is down.
 - A second blocky DNS server, and the Postgres holding both blockies' query
   log. Postgres and n8n's published port bind the tailnet address
   (`modules/settings/hosts.nix`).
-- Its own Cloudflare tunnel (`cloudflared-heimdallr`) publishes Grafana, ntfy
+- Its own Cloudflare tunnel (`cloudflared.nix`) publishes Grafana, ntfy
   and n8n directly, so they work when thor is down. Their `CNAME`s are owned
   by `cloudflared-heimdallr-dns`, which syncs them from `tunnel.ingress` at
   boot and whenever it changes, deleting any it drops. They override the

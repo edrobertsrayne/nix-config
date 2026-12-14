@@ -68,9 +68,9 @@ Declare once per module:
 ```nix
 age.secrets.myservice.file = ../secrets/myservice.age;
 ```
-From a nested host dir (e.g. `modules/hosts/thor/thor.nix`), adjust the
-relative path: `../../../secrets/myservice.age` (see `thor.nix`'s
-`cloudflared` secret).
+From a nested host dir (e.g. `modules/hosts/thor/`), adjust the
+relative path: `../../../secrets/myservice.age` (see
+`modules/hosts/thor/cloudflared.nix`).
 
 Add `owner`/`group` when the service runs as a non-root user (files land in
 `/run/agenix/` root-owned 0400 by default):

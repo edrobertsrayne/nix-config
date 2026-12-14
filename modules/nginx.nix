@@ -30,7 +30,7 @@
     };
 
     # No global firewall opening: nginx is reached only via
-    # cloudflared -> 127.0.0.1:80 (thor.nix tunnel ingress) and, for admin,
+    # cloudflared -> 127.0.0.1:80 (hosts/thor/cloudflared.nix) and, for admin,
     # over the tailnet (tailscale0 is in firewall.trustedInterfaces,
     # tailscale.nix). The LAN bridge (br0) must not reach nginx directly or
     # it bypasses Cloudflare Access.

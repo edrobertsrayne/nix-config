@@ -22,7 +22,6 @@
         alloy
         auto-upgrade
         blocky
-        cloudflared-heimdallr
         grafana
         heimdallr-backup
         loki

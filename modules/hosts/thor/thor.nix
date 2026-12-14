@@ -18,7 +18,6 @@
         blocky
         cadvisor
         capslock
-        cloudflared
         dlna
         docker
         downloads-proxy

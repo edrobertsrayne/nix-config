@@ -44,10 +44,10 @@ Not declared here:
 - blocky provides DNS on thor and heimdallr (so DNS survives either being
   down), with split-horizon answers for the domain. Both write their query
   log to the Postgres on heimdallr.
-- Cloudflare tunnels publish services without open ports: `cloudflared` on
-  thor, `cloudflared-heimdallr` on heimdallr (Grafana, ntfy and n8n directly,
-  so they stay reachable when thor is down) and `cloudflared-njord` on njord
-  for `robertsrayne.uk`.
+- Cloudflare tunnels publish services without open ports, one per host in
+  `modules/hosts/<host>/cloudflared.nix`: thor's serves the domain's
+  wildcard, heimdallr's serves its own services directly (so they stay
+  reachable when thor is down), and njord's serves `robertsrayne.uk`.
 
 ## Deployment
 

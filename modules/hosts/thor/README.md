@@ -45,10 +45,11 @@ from thor, so they have no nix-daemon.
   - The first visitor to the UI claims admin, so create the account at once.
   - Traefik serves plain HTTP; Cloudflare terminates TLS (SSL mode Full) and
     Let's Encrypt stays off in Dokploy.
-  - The tunnel is locally managed: `modules/cloudflared.nix` is the source of
-    truth. Never create or convert it in the Cloudflare dashboard, which would
-    push remote config over the local ingress. All app hostnames come from a
-    wildcard `CNAME` to the tunnel; do not add per-app DNS records.
+  - The tunnel is locally managed: `modules/hosts/njord/cloudflared.nix` is
+    the source of truth. Never create or convert it in the Cloudflare
+    dashboard, which would push remote config over the local ingress. All app
+    hostnames come from a wildcard `CNAME` to the tunnel; do not add per-app
+    DNS records.
   - `dokploy-traefik` is a plain container, not a Swarm service, because
     Dokploy's Web Server actions look for that name.
     `njord/traefik-watchdog.nix` restarts or recreates it, using
