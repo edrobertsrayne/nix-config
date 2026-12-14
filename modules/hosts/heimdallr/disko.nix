@@ -1,6 +1,26 @@
 _: {
   flake.modules.nixos.heimdallr = {
     disko.devices = {
+      disk.sd = {
+        type = "disk";
+        # Destructive: nixos-anywhere erases this disk before installation.
+        device = "/dev/mmcblk0";
+        content = {
+          type = "gpt";
+          partitions.FIRMWARE = {
+            type = "0700";
+            attributes = [0];
+            size = "100%";
+            content = {
+              type = "filesystem";
+              format = "vfat";
+              mountpoint = "/boot";
+              mountOptions = ["noatime" "umask=0077"];
+            };
+          };
+        };
+      };
+
       disk.nvme0 = {
         type = "disk";
         # Destructive: nixos-anywhere erases this disk before installation.
@@ -8,18 +28,11 @@ _: {
         content = {
           type = "gpt";
           partitions = {
+            # Unused: kept so installed hosts still match this layout.
             FIRMWARE = {
               priority = 1;
-              label = "FIRMWARE";
               type = "0700";
-              attributes = [0];
               size = "1024M";
-              content = {
-                type = "filesystem";
-                format = "vfat";
-                mountpoint = "/boot/firmware";
-                mountOptions = ["noatime" "umask=0077"];
-              };
             };
 
             system = {
