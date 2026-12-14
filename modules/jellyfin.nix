@@ -8,7 +8,7 @@ in {
   }: {
     imports = [
       inputs.self.modules.nixos.intel-vaapi
-      (inputs.self.lib.mkProxiedService {
+      (inputs.self.lib.mkService {
         name = "Jellyfin";
         subdomain = "jellyfin";
         port = ports.media.jellyfin;
@@ -16,6 +16,7 @@ in {
         description = "Media server";
         icon = "jellyfin.png";
         probePath = "/health";
+        tailnet = "jellyfin";
       })
     ];
 

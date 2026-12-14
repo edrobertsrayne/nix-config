@@ -1,5 +1,5 @@
 {inputs, ...}: let
-  inherit (inputs.self.settings) ports hosts;
+  inherit (inputs.self.settings) ports server;
 in {
   flake.modules.nixos.blocky = {
     config,
@@ -8,8 +8,8 @@ in {
     ...
   }: let
     # The query log lives on the host that runs Grafana, which publishes its
-    # Postgres as svc:postgres; the other resolver writes to that name (the
-    # host in the blocky-postgres URL), so it never names the host.
+    # Postgres as svc:postgres. Both resolvers and Grafana reach it by that
+    # name (the host in the blocky-postgres URL), never by host.
     holdsQueryLog = config.services.grafana.enable;
     queryLogUrl = "/run/credentials/blocky.service/query-log-url";
   in {
@@ -19,11 +19,19 @@ in {
       postgres."tcp:5432" = "tcp://127.0.0.1:${toString config.services.postgresql.settings.port}";
     };
 
-    age.secrets.blocky-postgres = {
-      file = ../secrets/blocky-postgres.age;
-      # Read by the password oneshot below; thor hands it to blocky through
-      # LoadCredential as root, so it needs no owner there.
-      owner = lib.mkIf holdsQueryLog "postgres";
+    age.secrets = {
+      blocky-postgres = {
+        file = ../secrets/blocky-postgres.age;
+        # Read by the password oneshot below; blocky gets it through
+        # LoadCredential as root.
+        owner = lib.mkIf holdsQueryLog "postgres";
+      };
+      # Raw password for Grafana's blocky datasource; read by Grafana's
+      # $__file and, through LoadCredential, by the password oneshot.
+      grafana-postgres = lib.mkIf holdsQueryLog {
+        file = ../secrets/grafana-postgres.age;
+        owner = "grafana";
+      };
     };
 
     services = {
@@ -33,7 +41,7 @@ in {
         enable = true;
         # The check runs in the build sandbox, where the query log URL
         # credential does not exist.
-        enableConfigCheck = holdsQueryLog;
+        enableConfigCheck = false;
         settings = {
           ports = {
             inherit (ports) dns;
@@ -69,27 +77,9 @@ in {
             upstream = "https://dns10.quad9.net/dns-query";
             ips = ["9.9.9.10"];
           };
-          # Tailnet clients reach each vhost straight at the host running its
-          # nginx. Per name, not one mapping for the domain (blocky maps every
-          # subdomain of a mapped name), so names a host publishes through its
-          # own tunnel resolve publicly and still work when thor is down.
-          customDNS.mapping = let
-            tunnelled = lib.concatMap (c: lib.attrNames c.tunnel.ingress) inputs.self.lib.hostConfigs;
-          in
-            lib.foldl' (acc: c:
-              acc
-              // lib.optionalAttrs c.services.nginx.enable (
-                lib.genAttrs
-                (lib.subtractLists (["_"] ++ tunnelled) (lib.attrNames c.services.nginx.virtualHosts))
-                (_: hosts.${c.networking.hostName}.tailnetAddress)
-              )) {}
-            inputs.self.lib.hostConfigs;
           queryLog = {
             type = "postgresql";
-            target =
-              if holdsQueryLog
-              then "postgres://blocky@/blocky?host=/run/postgresql&sslmode=disable"
-              else "file:${queryLogUrl}";
+            target = "file:${queryLogUrl}";
             logRetentionDays = 30;
           };
           blocking = {
@@ -193,9 +183,7 @@ in {
             name = "blocky";
             ensureDBOwnership = true;
           }
-          # Grafana reads the query log for the blocky-query dashboard. It
-          # connects over the unix socket, so peer auth matches this role to
-          # the grafana system user; no password is involved.
+          # Grafana reads the query log for the blocky-query dashboard.
           {name = "grafana";}
         ];
       };
@@ -208,17 +196,15 @@ in {
           }
         ];
 
-        # The url is a socket directory, not a host: Grafana's postgres
-        # driver treats a leading / as a unix socket and authenticates by
-        # peer, so no secret is needed.
         datasources = [
           {
             name = "Blocky";
             uid = "blocky-postgres";
             type = "postgres";
             access = "proxy";
-            url = "/run/postgresql";
+            url = "postgres.${server.tailnet}:5432";
             user = "grafana";
+            secureJsonData.password = "$__file{${config.age.secrets.grafana-postgres.path}}";
             jsonData = {
               database = "blocky";
               sslmode = "disable";
@@ -231,15 +217,9 @@ in {
 
     systemd.services =
       {
-        blocky =
-          if holdsQueryLog
-          then {
-            after = ["postgresql.service"];
-            requires = ["postgresql.service"];
-          }
-          else {
-            serviceConfig.LoadCredential = "query-log-url:${config.age.secrets.blocky-postgres.path}";
-          };
+        blocky = {
+          serviceConfig.LoadCredential = "query-log-url:${config.age.secrets.blocky-postgres.path}";
+        };
       }
       // lib.optionalAttrs holdsQueryLog {
         # Postgres has no hook for a password from a file, and the secret holds
@@ -267,6 +247,23 @@ in {
         # log_entries is created by blocky at runtime rather than by a schema
         # we control. ALTER DEFAULT PRIVILEGES covers tables blocky creates
         # later; the plain GRANT covers whatever already exists.
+        grafana-postgres-password = {
+          description = "Set the grafana role's password from the agenix secret";
+          after = ["postgresql-setup.service"];
+          requires = ["postgresql-setup.service"];
+          before = ["grafana.service"];
+          wantedBy = ["multi-user.target"];
+          serviceConfig = {
+            Type = "oneshot";
+            User = "postgres";
+            LoadCredential = "pw:${config.age.secrets.grafana-postgres.path}";
+          };
+          script = ''
+            echo "ALTER ROLE grafana PASSWORD :'pw';" \
+              | ${config.services.postgresql.package}/bin/psql -d blocky -v pw="$(< "$CREDENTIALS_DIRECTORY/pw")"
+          '';
+        };
+
         blocky-grafana-grants = {
           description = "Grant Grafana read access to the blocky query log";
           after = [

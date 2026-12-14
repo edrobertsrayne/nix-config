@@ -3,7 +3,7 @@
 in {
   flake.modules.nixos.portainer = {
     imports = [
-      (inputs.self.lib.mkProxiedService {
+      (inputs.self.lib.mkService {
         name = "Portainer";
         subdomain = "portainer";
         port = ports.portainer;
@@ -11,10 +11,6 @@ in {
         description = "Container manager";
         icon = "portainer.png";
         probePath = "/api/system/status";
-        extraConfig = ''
-          proxy_set_header X-Forwarded-Port $server_port;
-          proxy_buffering off;
-        '';
       })
     ];
 
@@ -26,11 +22,7 @@ in {
 
         # Loopback-bound: Docker publishes ports via DOCKER-USER, which
         # bypasses networking.firewall, so this is the only way to keep the
-        # LAN bridge out. Reached via nginx (cloudflared -> Access-gated, or
-        # the tailnet — split-horizon DNS + tailnet HTTPS means a tailnet
-        # client hits the vhost directly, no Access login, same as
-        # transmission/n8n/sabnzbd); not reachable on these raw published
-        # ports from anywhere but loopback.
+        # LAN bridge out. Reached only through the tunnel (Access-gated).
         ports = [
           "127.0.0.1:${toString ports.portainerHTTPS}:9443"
           "127.0.0.1:${toString ports.portainer}:9000"
@@ -41,10 +33,7 @@ in {
         # EXEC/IMAGES/VOLUMES to function, and that set already permits a
         # privileged container with / mounted -> same root-equivalence a
         # proxy would claim to remove. Real control is the loopback-only
-        # ports above plus, on the vhost, Portainer's own login — accepted
-        # because the tailnet is already thor's trusted admin boundary
-        # (SSH, Prometheus) and a tailnet peer skips Access on this vhost
-        # the same way it does on every other one.
+        # ports above plus Access and Portainer's own login.
         volumes = [
           "portainer_data:/data"
           "/var/run/docker.sock:/var/run/docker.sock"

@@ -19,14 +19,12 @@ behind zram. The `tank` group has the same GID on thor and mimir
 
 `thor.nix` imports them all; the groups are:
 
-- Media: Jellyfin, Navidrome, DLNA, Seerr, Immich, Paperless; the download
-  stack's web UIs on mimir are proxied (`downloads-proxy`).
+- Media: Jellyfin, Navidrome, DLNA, Seerr, Immich, Paperless.
 - Apps: Vaultwarden, Karakeep, Kutt, SearXNG, Bar Assistant, BentoPDF,
   OpenTodo, Homepage, Portainer.
-- Infra: nginx and ACME, blocky and Postgres, Samba and NFS, Tailscale,
-  cloudflared, cAdvisor, blackbox, speedtest, smartd, fan control.
-- heimdallr's web UIs (Grafana, n8n, ntfy) are proxied here
-  (`heimdallr-proxy`).
+- Infra: blocky and Postgres (Immich's), Samba and NFS, Tailscale,
+  cloudflared, the restic REST server, cAdvisor, blackbox, speedtest,
+  smartd, fan control.
 
 ## Guests
 
@@ -95,12 +93,13 @@ survives losing either the HDD or the SSD. Immich and the clients have one copy.
 - One password (`secrets/restic-password.age`) unlocks every repo.
   **Keep a copy off thor**: agenix and Vaultwarden both live on thor, so if
   thor is lost the backups are unreadable without it.
-- The REST server (`restic-server.nix`, `thor:8010`, tailnet-only) runs with
+- The REST server (`restic-server.nix`, `svc:restic`, tailnet-only) runs with
   `--private-repos` and `--append-only`, so a compromised laptop cannot erase
   its history; thor prunes those repos itself. Each client has its own login in
   `secrets/restic-rest-users.age`, and a name in `clients` in
   `restic-server.nix`. A laptop runs a daily systemd user timer for
-  `restic backup` against `rest:http://thor:8010/<host>/` and must never run
+  `restic backup` against `rest:https://restic.dusky-bellatrix.ts.net/<host>/`
+  and must never run
   `forget` or `prune`.
 - Periodically test a restore: `PRAGMA integrity_check` on a restored
   Vaultwarden database, `cmp` one Immich original, and confirm the newest

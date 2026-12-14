@@ -2,7 +2,6 @@
   inherit (inputs.self.settings) ports;
   inherit (inputs.self.settings.server) domain;
   port = ports.media.janitarr;
-  mimir = inputs.self.settings.hosts.mimir.address;
 
   # One definition for both the flake package and the service, so
   # `nix build .#janitarr` builds exactly what thor runs.
@@ -30,8 +29,7 @@ in {
   };
 
   # Runs on thor (not in the `downloads` group, which is mimir's) and talks to
-  # mimir's sonarr/radarr over the LAN; mimir's firewall already accepts thor on
-  # those ports.
+  # sonarr/radarr through their tailnet Services.
   flake.modules.nixos.janitarr = {
     config,
     pkgs,
@@ -49,7 +47,7 @@ in {
     '';
   in {
     imports = [
-      (inputs.self.lib.mkProxiedService {
+      (inputs.self.lib.mkService {
         name = "Janitarr";
         subdomain = "janitarr";
         inherit port;
@@ -88,8 +86,8 @@ in {
           PORT = toString port;
           ORIGIN = "https://janitarr.${domain}";
           JANITARR_DATA_DIR = "/srv/janitarr";
-          SONARR_URL = "http://${mimir}:${toString ports.media.sonarr}";
-          RADARR_URL = "http://${mimir}:${toString ports.media.radarr}";
+          SONARR_URL = inputs.self.lib.svcUrl "sonarr";
+          RADARR_URL = inputs.self.lib.svcUrl "radarr";
         };
         serviceConfig = {
           ExecStart = start;

@@ -12,17 +12,4 @@
     soularr
     transmission
   ];
-
-  # thor-side nginx vhosts for the services that run on mimir.
-  flake.modules.nixos.downloads-proxy.imports = with inputs.self.modules.nixos; [
-    bazarr-proxy
-    lidarr-proxy
-    prowlarr-proxy
-    radarr-proxy
-    sabnzbd-proxy
-    slskd-proxy
-    sonarr-proxy
-    soularr-proxy
-    transmission-proxy
-  ];
 }

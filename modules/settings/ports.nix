@@ -224,6 +224,11 @@
             type = types.port;
             default = 8089;
           };
+          # The loopback nginx vhost that joins the three for the tunnel.
+          proxy = mkOption {
+            type = types.port;
+            default = 8091;
+          };
         };
       };
       default = {};

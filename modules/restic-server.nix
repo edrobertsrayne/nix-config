@@ -20,6 +20,8 @@ in {
     # so `agenix -d` can hand a client its password again.
     age.secrets.restic-rest-users.file = ../secrets/restic-rest-users.age;
 
+    tailnet.services.restic."https:443" = "http://127.0.0.1:${toString ports.resticServer}";
+
     services.restic.server = {
       enable = true;
       inherit dataDir;

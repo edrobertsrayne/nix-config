@@ -5,15 +5,15 @@
 in {
   flake.modules.nixos.searxng = {config, ...}: {
     imports = [
-      (inputs.self.lib.mkProxiedService {
+      (inputs.self.lib.mkService {
         name = "SearXNG";
         subdomain = "search";
         inherit port;
         group = "Tools";
         description = "Private search engine";
         icon = "searxng.png";
-        websockets = false;
         probePath = "/healthz";
+        tailnet = "search";
       })
     ];
 
@@ -24,10 +24,8 @@ in {
       settings.server = {
         inherit port;
         base_url = "https://${url}";
-        # Loopback only: reached via nginx (cloudflared -> Access-gated, or
-        # the tailnet). The firewall doesn't open this port today, so this
-        # is defence-in-depth - a firewall regression can't silently
-        # re-expose it (same reasoning as transmission.nix's rpc-bind).
+        # Loopback only: the tunnel (Access-gated) and svc:search both connect
+        # from there. Defence-in-depth against a firewall regression.
         bind_address = "127.0.0.1";
       };
       settings.search.formats = [

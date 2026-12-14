@@ -9,7 +9,7 @@ commands; most maintenance is done by agents.
 
 | Host | Role | Runs on | Deployed by |
 |---|---|---|---|
-| [thor](modules/hosts/thor/README.md) | Main server: media, files, apps, nginx, backups | Bare metal, ZFS + mergerfs | `nixos-rebuild` on thor; nightly auto-upgrade from `main` |
+| [thor](modules/hosts/thor/README.md) | Main server: media, files, apps, backups | Bare metal, ZFS + mergerfs | `nixos-rebuild` on thor; nightly auto-upgrade from `main` |
 | mimir | Download stack (\*arr, SABnzbd, Transmission, slskd), behind a Mullvad exit node | microvm guest on thor | thor's rebuild |
 | njord | Dokploy and its apps, published by a Cloudflare tunnel | microvm guest on thor | thor's rebuild |
 | [heimdallr](modules/hosts/heimdallr/README.md) | Monitoring, ntfy, n8n, second DNS | Raspberry Pi 5, NVMe + SD | Own `nixos-rebuild` from thor; nightly auto-upgrade |
@@ -28,8 +28,10 @@ Not declared here:
 - `modules/settings/`: shared values (hosts and addresses, ports, network,
   storage, user, domains).
 - `modules/lib/`: helpers other modules call. `mkNixosSystem` builds a host;
-  `mkProxiedService` (`proxy.nix`) declares an nginx vhost, a homepage tile
-  and a blackbox probe; `monitoring.nix` collects every host's `monitoring.*`.
+  `mkService` (`service.nix`) publishes a service from its own host (tunnel
+  name, optional Tailscale Service, homepage tile, blackbox probe);
+  `monitoring.nix` lists every host's config for the aspects that collect
+  from all of them.
 - `modules/utilities/`, `modules/neovim/` (nvf), `modules/home-manager.nix`:
   the user environment.
 - Files prefixed `_` are tracked but not auto-loaded; the host module imports
@@ -39,15 +41,21 @@ Not declared here:
 
 - Everything is reachable over Tailscale; `tailscale0` is the trusted
   interface. Backup and metrics traffic is tailnet-only.
-- nginx runs only on thor, with a wildcard ACME certificate for
-  `greensroad.uk`. Services on other hosts get a `<name>-proxy` module on thor.
+- Public names: thor, mimir and heimdallr each run a Cloudflare tunnel
+  (`modules/cloudflared.nix`, UUID in `modules/hosts/<host>/cloudflared.nix`)
+  that serves the services on that host from loopback, with one CNAME per
+  name synced from the config. There is no wildcard CNAME. Cloudflare Access
+  gates them through a wildcard Access app plus a few bypass apps, both
+  managed in the dashboard. njord's tunnel serves `robertsrayne.uk`.
+- On the tailnet, services that others talk to, or that need to skip
+  Cloudflare (uploads, timeouts), are Tailscale Services at
+  `https://<name>.dusky-bellatrix.ts.net`, served from whichever host
+  declares them. There is no split-horizon DNS, so other names go through
+  Cloudflare even from the tailnet.
+- nginx is only a loopback helper on thor for Bar Assistant and BentoPDF.
 - blocky provides DNS on thor and heimdallr (so DNS survives either being
-  down), with split-horizon answers for the domain. Both write their query
-  log to the Postgres on heimdallr.
-- Cloudflare tunnels publish services without open ports, one per host in
-  `modules/hosts/<host>/cloudflared.nix`: thor's serves the domain's
-  wildcard, heimdallr's serves its own services directly (so they stay
-  reachable when thor is down), and njord's serves `robertsrayne.uk`.
+  down). Both write their query log to `svc:postgres` on heimdallr. Moving
+  DNS to a Tailscale Service is #276.
 
 ## Deployment
 

@@ -23,10 +23,12 @@ in {
         hideVersion = true;
       };
 
+      # Tiles come from every host: each service declares its own on the host
+      # that runs it.
       services =
         lib.mapAttrsToList
         (group: items: {"${group}" = items;})
-        config.homepage.services;
+        (lib.zipAttrsWith (_: lib.concatLists) (map (c: c.homepage.services) inputs.self.lib.hostConfigs));
 
       widgets = [
         {
@@ -40,17 +42,9 @@ in {
       ];
     };
 
-    services.nginx.virtualHosts."${url}" = {
-      addSSL = true;
-      useACMEHost = server.domain;
-      locations."/" = {
-        proxyPass = "http://127.0.0.1:${toString ports.homepage}";
-        proxyWebsockets = true;
-      };
-    };
-
-    # Set directly rather than via mkProxiedService: homepage is the dashboard
-    # the tiles live on, so it has no tile of its own to generate.
+    # Not mkService: homepage is the dashboard the tiles live on, so it has no
+    # tile of its own.
+    tunnel.ingress.${url} = "http://127.0.0.1:${toString ports.homepage}";
     monitoring.probeTargets.Homepage = "http://127.0.0.1:${toString ports.homepage}";
   };
 }

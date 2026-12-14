@@ -21,6 +21,7 @@
         alertmanager-ntfy
         alloy
         auto-upgrade
+        blackbox-exporter
         blocky
         grafana
         heimdallr-backup
@@ -39,10 +40,6 @@
         tailscale
         user
       ]);
-
-    # n8n's published port binds the tailnet address, which may not exist yet
-    # when the container starts.
-    boot.kernel.sysctl."net.ipv4.ip_nonlocal_bind" = 1;
 
     networking.hostName = "heimdallr";
     system.stateVersion = "26.11";

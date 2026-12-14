@@ -20,9 +20,7 @@
         capslock
         dlna
         docker
-        downloads-proxy
         fancontrol
-        heimdallr-proxy
         home-manager
         homepage
         immich

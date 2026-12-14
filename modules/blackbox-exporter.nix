@@ -7,13 +7,6 @@ in {
     pkgs,
     ...
   }: let
-    # Not monitoring.probeTargets: that option is HTTP-only and feeds ProbeFailed.
-    # Router vs. the two public resolvers separates a LAN fault from an ISP one.
-    icmpTargets = {
-      Router = inputs.self.settings.network.gateway;
-      Cloudflare = "1.1.1.1";
-      Google = "8.8.8.8";
-    };
     exporter = "${config.networking.hostName}:${toString ports.exporters.blackbox}";
   in {
     services.prometheus.exporters.blackbox = {
@@ -54,12 +47,19 @@ in {
         scrape_timeout = "15s";
         metrics_path = "/probe";
         params.module = ["http_2xx"];
+        # Each host probes its own targets with its own exporter, so loopback
+        # services are reachable. Hosts' jobs merge into one (prometheus.nix),
+        # keeping only the first relabel_configs, so the exporter travels with
+        # each target rather than in the relabel replacement.
         static_configs =
           lib.mapAttrsToList (name: url: {
             targets = [url];
-            # Prometheus only derives instance from __address__ when nothing
-            # else has set it, so this survives the rewrite below.
-            labels.instance = name;
+            labels = {
+              # Prometheus only derives instance from __address__ when nothing
+              # else has set it, so this survives the rewrite below.
+              instance = name;
+              __exporter = exporter;
+            };
           })
           config.monitoring.probeTargets;
         relabel_configs = [
@@ -75,35 +75,8 @@ in {
             target_label = "target";
           }
           {
+            source_labels = ["__exporter"];
             target_label = "__address__";
-            replacement = exporter;
-          }
-        ];
-      }
-      {
-        job_name = "blackbox-icmp";
-        scrape_interval = "30s";
-        scrape_timeout = "10s";
-        metrics_path = "/probe";
-        params.module = ["icmp"];
-        static_configs =
-          lib.mapAttrsToList (name: ip: {
-            targets = [ip];
-            labels.instance = name;
-          })
-          icmpTargets;
-        relabel_configs = [
-          {
-            source_labels = ["__address__"];
-            target_label = "__param_target";
-          }
-          {
-            source_labels = ["__address__"];
-            target_label = "target";
-          }
-          {
-            target_label = "__address__";
-            replacement = exporter;
           }
         ];
       }

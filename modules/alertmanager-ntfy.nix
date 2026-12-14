@@ -7,9 +7,9 @@ in {
       settings = {
         http.addr = "127.0.0.1:${toString ports.alertmanagerNtfy}";
         ntfy = {
-          # Loopback, not the public vhost: that path needs DNS, nginx and
-          # the ACME certificate, which are things these alerts report on.
-          baseurl = "http://127.0.0.1:${toString ports.ntfy}";
+          # The tailnet Service, not the public name: that path runs through
+          # Cloudflare and a tunnel, which are things these alerts report on.
+          baseurl = inputs.self.lib.svcUrl "ntfy";
           notification = {
             topic = "thor";
             priority = ''

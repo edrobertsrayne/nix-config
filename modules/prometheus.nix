@@ -51,7 +51,7 @@ in {
           uid = "prometheus";
           type = "prometheus";
           access = "proxy";
-          url = "http://127.0.0.1:${toString ports.prometheus}";
+          url = inputs.self.lib.svcUrl "prometheus";
           isDefault = true;
         }
       ];

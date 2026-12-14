@@ -8,20 +8,13 @@ is down.
 - Prometheus, Alertmanager (to ntfy), Loki, Grafana, ntfy and n8n.
 - A second blocky DNS server, and the Postgres holding both blockies' query
   log. Postgres listens on localhost and is published as the Tailscale
-  Service `svc:postgres` (raw TCP), which thor's blocky connects to.
-- Its own Cloudflare tunnel (`cloudflared.nix`) publishes Grafana, ntfy
-  and n8n directly, so they work when thor is down. Their `CNAME`s are owned
-  by `cloudflared-heimdallr-dns`, which syncs them from `tunnel.ingress` at
-  boot and whenever it changes, deleting any it drops. They override the
-  wildcard that points at thor's tunnel; don't edit them in the dashboard.
-  blocky leaves these names out of its split-horizon answers, so tailnet
-  clients use the tunnel too (behind Access).
-- Grafana, n8n and Prometheus are also Tailscale Services at
-  `https://<name>.<tailnet>.ts.net`, without Access, from whichever host
-  declares them in `tailnet.services`. The tailnet policy must auto-approve
-  `tag:server` hosts for them and grant members access.
-- thor's nginx still has vhosts for these (`proxy.nix`, imported on thor),
-  though blocky no longer points anything at them.
+  Service `svc:postgres` (raw TCP). Both blockies and Grafana connect to it
+  there.
+- Its own Cloudflare tunnel publishes Grafana, ntfy and n8n, so alerts and
+  dashboards are reachable when thor is down.
+- Prometheus, Alertmanager, Loki, Grafana, ntfy and n8n are Tailscale
+  Services. Alloy on every host pushes to `svc:loki`, and Prometheus and the
+  Loki ruler alert through `svc:alertmanager`.
 - Give it a DHCP reservation on the router and list it as the router's
   secondary DNS, so devices off the tailnet still resolve when thor is down.
 

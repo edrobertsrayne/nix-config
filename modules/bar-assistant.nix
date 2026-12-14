@@ -121,11 +121,16 @@ in {
       };
     };
 
-    # single vhost, subpath routing. Trailing slashes strip /bar and /search
-    # prefixes before forwarding, as required by Bar Assistant.
+    # One loopback vhost with subpath routing, which the tunnel's ingress (one
+    # path rule per hostname) can't express. Trailing slashes strip /bar and
+    # /search prefixes before forwarding, as required by Bar Assistant.
     services.nginx.virtualHosts."${url}" = {
-      addSSL = true;
-      useACMEHost = server.domain;
+      listen = [
+        {
+          addr = "127.0.0.1";
+          port = p.proxy;
+        }
+      ];
       extraConfig = "client_max_body_size 100m;";
       locations = {
         "/bar/".proxyPass = "http://127.0.0.1:${toString p.server}/";
@@ -137,21 +142,18 @@ in {
       };
     };
 
-    homepage.services."Food & Drink" = [
-      {
-        "Bar Assistant" = {
-          href = "https://${url}";
-          description = "Home bar & cocktail manager";
-          icon = "bar-assistant.png";
-          siteMonitor = "http://127.0.0.1:${toString p.saltRim}";
-        };
-      }
+    imports = [
+      (inputs.self.lib.mkService {
+        name = "Bar Assistant";
+        subdomain = "cocktails";
+        port = p.proxy;
+        group = "Food & Drink";
+        description = "Home bar & cocktail manager";
+        icon = "bar-assistant.png";
+        # The API, not Salt Rim: that static frontend serves fine with the
+        # API behind it dead.
+        probePath = "/bar/api/server/version";
+      })
     ];
-
-    # Set directly rather than via mkProxiedService, which this module can't
-    # use — it needs subpath routing across three backends. The API is the
-    # component worth probing: Salt Rim is a static frontend that serves fine
-    # with the API behind it dead.
-    monitoring.probeTargets."Bar Assistant" = "http://127.0.0.1:${toString p.server}/api/server/version";
   };
 }

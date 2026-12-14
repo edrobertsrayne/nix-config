@@ -4,26 +4,14 @@
   in {
     nixosConfigurations.mimir = mkNixosSystem {name = "mimir";};
 
-    modules.nixos.mimir = {lib, ...}: let
+    modules.nixos.mimir = let
       ipAddress = inputs.self.settings.hosts.mimir.address;
       inherit (inputs.self.settings) network;
       mac = "02:00:00:00:00:10";
-      thorAddress = inputs.self.settings.hosts.thor.address;
-
-      proxiedPorts = with inputs.self.settings.ports.media; [
-        sonarr
-        radarr
-        lidarr
-        bazarr
-        prowlarr
-        sabnzbd
-        transmission
-        slskd
-      ];
-      proxiedPortsList = lib.concatMapStringsSep "," toString proxiedPorts;
     in {
       imports = [
         inputs.microvm.nixosModules.microvm
+        inputs.self.modules.nixos.blackbox-exporter
         inputs.self.modules.nixos.downloads
         inputs.self.modules.nixos.persistence
         inputs.self.modules.nixos.microvm-guest
@@ -34,15 +22,6 @@
         # microvm.nix's own mkDefault no longer fires (machineId is null). mimir
         # runs no ZFS; the value only needs to be 8-digit hex.
         hostId = "10000001";
-
-        firewall = {
-          extraCommands = ''
-            iptables -A nixos-fw -s ${thorAddress} -p tcp -m multiport --dports ${proxiedPortsList} -j nixos-fw-accept
-          '';
-          extraStopCommands = ''
-            iptables -D nixos-fw -s ${thorAddress} -p tcp -m multiport --dports ${proxiedPortsList} -j nixos-fw-accept 2>/dev/null || true
-          '';
-        };
       };
 
       microvm = {

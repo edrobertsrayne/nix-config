@@ -150,7 +150,7 @@ in {
               local.directory = "/var/lib/loki/rules";
             };
             rule_path = "/var/lib/loki/rules-temp";
-            alertmanager_url = "http://127.0.0.1:${toString ports.alertmanager}";
+            alertmanager_url = inputs.self.lib.svcUrl "alertmanager";
             ring.kvstore.store = "inmemory";
             enable_api = true;
           };
@@ -171,11 +171,13 @@ in {
             uid = "loki";
             type = "loki";
             access = "proxy";
-            url = "http://127.0.0.1:${toString ports.loki}";
+            url = inputs.self.lib.svcUrl "loki";
           }
         ];
       };
     };
+
+    tailnet.services.loki."https:443" = "http://127.0.0.1:${toString ports.loki}";
 
     monitoring.scrapeConfigs = [
       {

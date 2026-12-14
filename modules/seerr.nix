@@ -3,7 +3,7 @@
 in {
   flake.modules.nixos.seerr = {
     imports = [
-      (inputs.self.lib.mkProxiedService {
+      (inputs.self.lib.mkService {
         name = "Jellyseerr";
         subdomain = "seerr";
         aliases = ["jellyseerr"];
