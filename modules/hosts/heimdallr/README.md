@@ -16,7 +16,7 @@ is down.
   wildcard that points at thor's tunnel; don't edit them in the dashboard.
   blocky leaves these names out of its split-horizon answers, so tailnet
   clients use the tunnel too (behind Access).
-- Grafana and n8n are also Tailscale Services at
+- Grafana, n8n and Prometheus are also Tailscale Services at
   `https://<name>.<tailnet>.ts.net`, without Access, from whichever host
   declares them in `tailnet.services`. The tailnet policy must auto-approve
   `tag:server` hosts for them and grant members access.
