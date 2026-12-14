@@ -11,6 +11,12 @@ _: {
         description = "Service tiles keyed by group name; each service module appends its entry here.";
       };
 
+      tunnel.ingress = lib.mkOption {
+        type = lib.types.attrsOf lib.types.str;
+        default = {};
+        description = "Public hostnames this host serves straight through its own Cloudflare tunnel, mapped to the local origin URL. The host's tunnel aspect serves them and owns their DNS records.";
+      };
+
       monitoring = {
         probeTargets = lib.mkOption {
           type = lib.types.attrsOf lib.types.str;

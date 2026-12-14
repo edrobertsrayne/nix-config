@@ -37,7 +37,7 @@ in {
       # Reached by thor's nginx (Access-gated, or the tailnet). Auth is n8n's
       # own user management plus Access on the vhost; no extra nginx
       # basic-auth layer, per repo policy.
-      # Loopback too, for heimdallr's own cloudflared tunnel.
+      # Loopback too, for the host's own tunnel (tunnel.ingress below).
       ports = [
         "${hosts.heimdallr.tailnetAddress}:${toString port}:5678"
         "127.0.0.1:${toString port}:5678"
@@ -53,6 +53,8 @@ in {
       environmentFiles = [config.age.secrets.n8n.path];
       extraOptions = ["--pull=always"];
     };
+
+    tunnel.ingress.${url} = "http://127.0.0.1:${toString port}";
 
     environment.persistence."/persist".directories = [
       {

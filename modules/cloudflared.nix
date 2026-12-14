@@ -1,5 +1,4 @@
 {inputs, ...}: let
-  inherit (inputs.self.settings) ports;
   inherit (inputs.self.settings.server) domain njordDomain;
   tunnel = "23c4423f-ec30-423b-ba18-ba18904ddb85";
 in {
@@ -21,9 +20,9 @@ in {
       };
     };
 
-    # Grafana, ntfy and n8n straight from heimdallr, so alerting stays reachable
-    # when thor is down. Explicit CNAMEs for these names override the wildcard
-    # that points at thor's tunnel; same locally-managed rule as below.
+    # Serves whatever heimdallr's services put in tunnel.ingress, so they stay
+    # reachable when thor is down. Explicit CNAMEs for these names override the
+    # wildcard that points at thor's tunnel; same locally-managed rule as below.
     cloudflared-heimdallr = {
       config,
       lib,
@@ -31,11 +30,7 @@ in {
       ...
     }: let
       heimdallrTunnel = "6785e781-84e1-45e9-8050-af94e80b6a99";
-      ingress = {
-        "grafana.${domain}" = "http://127.0.0.1:${toString ports.grafana}";
-        "ntfy.${domain}" = "http://127.0.0.1:${toString ports.ntfy}";
-        "n8n.${domain}" = "http://127.0.0.1:${toString ports.n8n}";
-      };
+      inherit (config.tunnel) ingress;
 
       # Locally-managed tunnels never create their own DNS records, and
       # `cloudflared tunnel route dns` writes into whichever zone its cert.pem

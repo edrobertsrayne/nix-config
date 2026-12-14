@@ -25,6 +25,8 @@ in {
       };
     };
 
+    tunnel.ingress.${url} = "http://127.0.0.1:${toString port}";
+
     environment.persistence."/persist".directories = ["/var/lib/private/ntfy-sh"];
   };
 }

@@ -74,6 +74,8 @@ in {
       };
     };
 
+    tunnel.ingress."grafana.${server.domain}" = "http://127.0.0.1:${toString ports.grafana}";
+
     monitoring.scrapeConfigs = [
       {
         job_name = "grafana";
