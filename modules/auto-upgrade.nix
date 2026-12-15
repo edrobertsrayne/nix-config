@@ -14,10 +14,7 @@ _: {
   # thor; allowReboot still fires on a kernel bump.
   flake.modules.nixos.auto-upgrade = {
     system.autoUpgrade = {
-      # TODO: re-enable when the per-host tunnel / Tailscale Services migration
-      # lands. Mid-migration the hosts run branch generations; a nightly boot
-      # into main (and allowReboot) would silently undo them.
-      enable = false;
+      enable = true;
       operation = "boot";
       flake = "github:edrobertsrayne/nix-config";
       flags = [];
