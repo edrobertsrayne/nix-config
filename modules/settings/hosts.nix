@@ -1,18 +1,11 @@
 {lib, ...}: {
+  # The keys are also the host list lib.hostConfigs collects monitoring,
+  # homepage tiles and tunnel names from, so every host needs an entry.
   options.flake.settings.hosts = with lib; {
     thor = {
       address = mkOption {
         type = types.str;
         default = "192.168.68.128";
-      };
-
-      # nginx's proxyPass to mimir now resolves over tailscale0
-      # (mimir.tailnetName below), so requests mimir sees from thor arrive on
-      # this address, not thor.address. Also what blocky's split-horizon
-      # mapping for the domain answers with (modules/blocky.nix).
-      tailnetAddress = mkOption {
-        type = types.str;
-        default = "100.84.196.40";
       };
     };
 
@@ -22,14 +15,9 @@
         default = "192.168.68.129";
       };
 
-      tailnetName = mkOption {
-        type = types.str;
-        default = "mimir";
-      };
-
       # podman's port publishing (soularr.nix) DNATs by destination IP and
       # bypasses networking.firewall, so it needs the concrete tailnet address
-      # to bind to - a hostname won't do here the way it does for proxyPass.
+      # to bind to.
       tailnetAddress = mkOption {
         type = types.str;
         default = "100.84.179.61";
@@ -41,12 +29,6 @@
         type = types.str;
         default = "heimdallr";
       };
-
-      # Postgres listens on this address only, rather than on every interface.
-      tailnetAddress = mkOption {
-        type = types.str;
-        default = "100.81.49.112";
-      };
     };
 
     njord = {
@@ -54,11 +36,6 @@
         type = types.str;
         default = "192.168.68.130";
       };
-
-      # No tailnetAddress: unlike mimir, nothing on thor proxies to njord by
-      # IP. Dokploy's apps are published by the tunnel running on njord
-      # itself (cloudflared-njord), so thor never needs a concrete address to
-      # bind or DNAT to.
     };
   };
 }

@@ -19,14 +19,12 @@ behind zram. The `tank` group has the same GID on thor and mimir
 
 `thor.nix` imports them all; the groups are:
 
-- Media: Jellyfin, Navidrome, DLNA, Seerr, Immich, Paperless; the download
-  stack's web UIs on mimir are proxied (`downloads-proxy`).
+- Media: Jellyfin, Navidrome, DLNA, Seerr, Immich, Paperless.
 - Apps: Vaultwarden, Karakeep, Kutt, SearXNG, Bar Assistant, BentoPDF,
   OpenTodo, Homepage, Portainer.
-- Infra: nginx and ACME, blocky and Postgres, Samba and NFS, Tailscale,
-  cloudflared, cAdvisor, blackbox, speedtest, smartd, fan control.
-- heimdallr's web UIs (Grafana, n8n, ntfy) are proxied here
-  (`heimdallr-proxy`).
+- Infra: blocky and Postgres (Immich's), Samba and NFS, Tailscale,
+  cloudflared, the restic REST server, cAdvisor, blackbox, speedtest,
+  smartd, fan control.
 
 ## Guests
 
@@ -45,10 +43,11 @@ from thor, so they have no nix-daemon.
   - The first visitor to the UI claims admin, so create the account at once.
   - Traefik serves plain HTTP; Cloudflare terminates TLS (SSL mode Full) and
     Let's Encrypt stays off in Dokploy.
-  - The tunnel is locally managed: `modules/cloudflared.nix` is the source of
-    truth. Never create or convert it in the Cloudflare dashboard, which would
-    push remote config over the local ingress. All app hostnames come from a
-    wildcard `CNAME` to the tunnel; do not add per-app DNS records.
+  - The tunnel is locally managed: `modules/hosts/njord/cloudflared.nix` is
+    the source of truth. Never create or convert it in the Cloudflare
+    dashboard, which would push remote config over the local ingress. All app
+    hostnames come from a wildcard `CNAME` to the tunnel; do not add per-app
+    DNS records.
   - `dokploy-traefik` is a plain container, not a Swarm service, because
     Dokploy's Web Server actions look for that name.
     `njord/traefik-watchdog.nix` restarts or recreates it, using
@@ -94,12 +93,13 @@ survives losing either the HDD or the SSD. Immich and the clients have one copy.
 - One password (`secrets/restic-password.age`) unlocks every repo.
   **Keep a copy off thor**: agenix and Vaultwarden both live on thor, so if
   thor is lost the backups are unreadable without it.
-- The REST server (`restic-server.nix`, `thor:8010`, tailnet-only) runs with
+- The REST server (`restic-server.nix`, `svc:restic`, tailnet-only) runs with
   `--private-repos` and `--append-only`, so a compromised laptop cannot erase
   its history; thor prunes those repos itself. Each client has its own login in
   `secrets/restic-rest-users.age`, and a name in `clients` in
   `restic-server.nix`. A laptop runs a daily systemd user timer for
-  `restic backup` against `rest:http://thor:8010/<host>/` and must never run
+  `restic backup` against `rest:https://restic.dusky-bellatrix.ts.net/<host>/`
+  and must never run
   `forget` or `prune`.
 - Periodically test a restore: `PRAGMA integrity_check` on a restored
   Vaultwarden database, `cmp` one Immich original, and confirm the newest

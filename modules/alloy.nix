@@ -1,7 +1,7 @@
 {inputs, ...}: let
-  inherit (inputs.self.settings) ports hosts;
+  inherit (inputs.self.settings) ports;
 in {
-  # Ships the systemd journal to Loki on heimdallr. One aspect for every host:
+  # Ships the systemd journal to Loki (svc:loki). One aspect for every host:
   # the only thing that differs is the `host` label, which follows the
   # hostname.
   flake.modules.nixos.alloy = {
@@ -56,7 +56,7 @@ in {
 
       loki.write "default" {
         endpoint {
-          url = "http://${hosts.heimdallr.tailnetName}:${toString ports.loki}/loki/api/v1/push"
+          url = "${inputs.self.lib.svcUrl "loki"}/loki/api/v1/push"
         }
       }
     '';

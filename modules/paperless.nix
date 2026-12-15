@@ -5,7 +5,7 @@
 in {
   flake.modules.nixos.paperless = {pkgs, ...}: {
     imports = [
-      (inputs.self.lib.mkProxiedService {
+      (inputs.self.lib.mkService {
         name = "Paperless";
         subdomain = "paperless";
         inherit port;
@@ -13,6 +13,7 @@ in {
         description = "Document management";
         icon = "paperless-ngx.png";
         # No probePath: no unauthenticated health endpoint; root 302s to login.
+        tailnet = "paperless";
       })
     ];
 
@@ -43,17 +44,17 @@ in {
     services.paperless = {
       enable = true;
       inherit port;
-      # 0.0.0.0 with no firewall opening: tailnet clients and scripts reach the
-      # API directly, without the Access login. Same pattern as immich.nix.
-      address = "0.0.0.0";
+      # The tunnel and svc:paperless (no Access login, no Cloudflare upload or
+      # timeout limits) both connect from loopback.
+      address = "127.0.0.1";
       dataDir = "/srv/paperless";
       consumptionDir = "/srv/paperless/consume";
       consumptionDirIsPublic = true;
       settings = {
         PAPERLESS_URL = "https://${url}";
-        # Blackbox probe and homepage siteMonitor hit the backend directly with
-        # Host: 127.0.0.1:<port>; without this Django 400s and logs a traceback.
-        PAPERLESS_ALLOWED_HOSTS = "127.0.0.1";
+        # PAPERLESS_URL's host is added to both automatically.
+        PAPERLESS_ALLOWED_HOSTS = "paperless.${server.tailnet}";
+        PAPERLESS_CSRF_TRUSTED_ORIGINS = inputs.self.lib.svcUrl "paperless";
         PAPERLESS_OCR_LANGUAGE = "eng";
         PAPERLESS_TIME_ZONE = "Europe/London";
         PAPERLESS_AI_ENABLED = true;

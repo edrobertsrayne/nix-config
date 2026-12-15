@@ -15,12 +15,15 @@ in {
   "homepage.age".publicKeys = systems ++ users;
   "cloudflare-thor.age".publicKeys = systems ++ users;
   "cloudflare-njord.age".publicKeys = njordSystems ++ users;
-  "cloudflare-dns.age".publicKeys = systems ++ users;
+  "cloudflare-heimdallr.age".publicKeys = heimdallrSystems ++ users;
+  "cloudflare-mimir.age".publicKeys = mimirSystems ++ users;
+  "cloudflare-tunnel-sync.age".publicKeys = [thor mimir heimdallr] ++ users;
   "karakeep.age".publicKeys = systems ++ users;
   "kutt.age".publicKeys = systems ++ users;
   "n8n.age".publicKeys = heimdallrSystems ++ users;
   "searxng.age".publicKeys = systems ++ users;
   "blocky-postgres.age".publicKeys = heimdallrSystems ++ users;
+  "grafana-postgres.age".publicKeys = heimdallrSystems ++ users;
   "grafana.age".publicKeys = heimdallrSystems ++ users;
   "bar-assistant.age".publicKeys = systems ++ users;
   "slskd.age".publicKeys = mimirSystems ++ users;

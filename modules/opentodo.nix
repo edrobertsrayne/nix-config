@@ -4,7 +4,7 @@
 in {
   flake.modules.nixos.opentodo = {
     imports = [
-      (inputs.self.lib.mkProxiedService {
+      (inputs.self.lib.mkService {
         name = "OpenTodo";
         subdomain = "todo";
         inherit port;

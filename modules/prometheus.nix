@@ -35,6 +35,8 @@ in {
       alertmanagers = [];
     };
 
+    tailnet.services.prometheus."https:443" = "http://127.0.0.1:${toString ports.prometheus}";
+
     services.grafana.provision.datasources.settings = {
       deleteDatasources = [
         {

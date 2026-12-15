@@ -23,10 +23,15 @@ outside the repo, recovery traps); keep them high level.
 - Merging to `main` is deploying: thor's nightly auto-upgrade builds `main`
   from GitHub and boots into it at the next reboot, replacing any local
   generation that is not on `main`.
-- nginx runs only on thor. A service on mimir or heimdallr needs a separate
-  `<name>-proxy` module (`mkProxiedService`) imported on thor; if either half
-  is on the wrong host, evaluation still succeeds and the vhost is just
-  missing or dead.
+- A service publishes itself from the host that runs it: `mkService`
+  (`modules/lib/service.nix`) in its own aspect adds its public name to that
+  host's Cloudflare tunnel (`tunnel.ingress`), an optional Tailscale Service
+  (`tailnet.services`), a homepage tile and a blackbox probe. Each host's
+  `cloudflared-dns` unit syncs the CNAMEs. Services on other hosts reach it by
+  its Service URL (`lib.svcUrl`), never by host; consumers on the same host
+  use loopback. A new Service must first be
+  defined in the Tailscale admin console with `tag:web`, or it never gets
+  approved. Cloudflare Access is still managed in the dashboard (#277).
 - heimdallr runs the monitoring stack (Prometheus, Alertmanager, Loki,
   Grafana), ntfy and n8n. Each host declares its own scrape jobs and
   dashboards under `monitoring.*`; Prometheus and Grafana on heimdallr collect

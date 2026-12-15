@@ -1,5 +1,5 @@
 {inputs, ...}: let
-  inherit (inputs.self.settings) ports hosts server;
+  inherit (inputs.self.settings) ports;
 in {
   flake.modules.nixos.blocky = {
     config,
@@ -7,16 +7,31 @@ in {
     lib,
     ...
   }: let
-    # The query log lives on the host that runs Grafana; the other resolver
-    # writes to it over the tailnet.
+    # The query log lives on the host that runs Grafana, which publishes its
+    # Postgres as svc:postgres. Both resolvers reach it by that name (the host
+    # in the blocky-postgres URL); Grafana, on the same host, uses loopback.
     holdsQueryLog = config.services.grafana.enable;
     queryLogUrl = "/run/credentials/blocky.service/query-log-url";
   in {
-    age.secrets.blocky-postgres = {
-      file = ../secrets/blocky-postgres.age;
-      # Read by the password oneshot below; thor hands it to blocky through
-      # LoadCredential as root, so it needs no owner there.
-      owner = lib.mkIf holdsQueryLog "postgres";
+    # Tailscale proxies these from 127.0.0.1, which the default pg_hba
+    # already accepts with a password; the tailnet grant decides who gets here.
+    tailnet.services = lib.mkIf holdsQueryLog {
+      postgres."tcp:5432" = "tcp://127.0.0.1:${toString config.services.postgresql.settings.port}";
+    };
+
+    age.secrets = {
+      blocky-postgres = {
+        file = ../secrets/blocky-postgres.age;
+        # Read by the password oneshot below; blocky gets it through
+        # LoadCredential as root.
+        owner = lib.mkIf holdsQueryLog "postgres";
+      };
+      # Raw password for Grafana's blocky datasource; read by Grafana's
+      # $__file and, through LoadCredential, by the password oneshot.
+      grafana-postgres = lib.mkIf holdsQueryLog {
+        file = ../secrets/grafana-postgres.age;
+        owner = "grafana";
+      };
     };
 
     services = {
@@ -26,7 +41,7 @@ in {
         enable = true;
         # The check runs in the build sandbox, where the query log URL
         # credential does not exist.
-        enableConfigCheck = holdsQueryLog;
+        enableConfigCheck = false;
         settings = {
           ports = {
             inherit (ports) dns;
@@ -62,15 +77,14 @@ in {
             upstream = "https://dns10.quad9.net/dns-query";
             ips = ["9.9.9.10"];
           };
-          # Resolves *.greensroad.uk straight to thor for tailnet clients.
-          customDNS.mapping.${server.domain} = hosts.thor.tailnetAddress;
           queryLog = {
             type = "postgresql";
-            target =
-              if holdsQueryLog
-              then "postgres://blocky@/blocky?host=/run/postgresql&sslmode=disable"
-              else "file:${queryLogUrl}";
+            target = "file:${queryLogUrl}";
             logRetentionDays = 30;
+            # Once these run out blocky logs to the console until restarted;
+            # 30 x 10s rides out tailscaled starting and a heimdallr reboot.
+            creationAttempts = 30;
+            creationCooldown = "10s";
           };
           blocking = {
             loading.strategy = "fast";
@@ -173,16 +187,9 @@ in {
             name = "blocky";
             ensureDBOwnership = true;
           }
-          # Grafana reads the query log for the blocky-query dashboard. It
-          # connects over the unix socket, so peer auth matches this role to
-          # the grafana system user; no password is involved.
+          # Grafana reads the query log for the blocky-query dashboard.
           {name = "grafana";}
         ];
-        # The tailnet address only, not every interface.
-        settings.listen_addresses = lib.mkForce "localhost,${hosts.heimdallr.tailnetAddress}";
-        authentication = lib.mkAfter ''
-          host blocky blocky ${hosts.thor.tailnetAddress}/32 scram-sha-256
-        '';
       };
 
       grafana.provision.datasources.settings = {
@@ -193,17 +200,15 @@ in {
           }
         ];
 
-        # The url is a socket directory, not a host: Grafana's postgres
-        # driver treats a leading / as a unix socket and authenticates by
-        # peer, so no secret is needed.
         datasources = [
           {
             name = "Blocky";
             uid = "blocky-postgres";
             type = "postgres";
             access = "proxy";
-            url = "/run/postgresql";
+            url = "127.0.0.1:${toString config.services.postgresql.settings.port}";
             user = "grafana";
+            secureJsonData.password = "$__file{${config.age.secrets.grafana-postgres.path}}";
             jsonData = {
               database = "blocky";
               sslmode = "disable";
@@ -216,15 +221,13 @@ in {
 
     systemd.services =
       {
-        blocky =
-          if holdsQueryLog
-          then {
-            after = ["postgresql.service"];
-            requires = ["postgresql.service"];
-          }
-          else {
-            serviceConfig.LoadCredential = "query-log-url:${config.age.secrets.blocky-postgres.path}";
-          };
+        blocky = {
+          wants = ["tailscaled.service"];
+          after =
+            ["tailscaled.service" "tailscaled-autoconnect.service"]
+            ++ lib.optionals holdsQueryLog ["tailscale-services.service" "postgresql.service"];
+          serviceConfig.LoadCredential = "query-log-url:${config.age.secrets.blocky-postgres.path}";
+        };
       }
       // lib.optionalAttrs holdsQueryLog {
         # Postgres has no hook for a password from a file, and the secret holds
@@ -252,6 +255,23 @@ in {
         # log_entries is created by blocky at runtime rather than by a schema
         # we control. ALTER DEFAULT PRIVILEGES covers tables blocky creates
         # later; the plain GRANT covers whatever already exists.
+        grafana-postgres-password = {
+          description = "Set the grafana role's password from the agenix secret";
+          after = ["postgresql-setup.service"];
+          requires = ["postgresql-setup.service"];
+          before = ["grafana.service"];
+          wantedBy = ["multi-user.target"];
+          serviceConfig = {
+            Type = "oneshot";
+            User = "postgres";
+            LoadCredential = "pw:${config.age.secrets.grafana-postgres.path}";
+          };
+          script = ''
+            echo "ALTER ROLE grafana PASSWORD :'pw';" \
+              | ${config.services.postgresql.package}/bin/psql -d blocky -v pw="$(< "$CREDENTIALS_DIRECTORY/pw")"
+          '';
+        };
+
         blocky-grafana-grants = {
           description = "Grant Grafana read access to the blocky query log";
           after = [

@@ -7,10 +7,10 @@
       # Trust boundary: tailscale0 is the only trustedInterfaces
       # entry (tailscale.nix) - the LAN bridge br0 (hosts/thor/bridge.nix)
       # is untrusted, same as the WAN. Everything not listed below is
-      # loopback + tailscale0 only, reached via nginx (cloudflared ->
-      # Access-gated, or the tailnet) or by <tailscale-ip>:<port> for mobile
-      # clients (see immich.nix). A service that binds 0.0.0.0 with no
-      # firewall opening is tailnet-reachable but not LAN-reachable; that's
+      # loopback + tailscale0 only, reached through the host's Cloudflare
+      # tunnel (Access-gated), a Tailscale Service, or <tailscale-ip>:<port>
+      # for mobile clients (see immich.nix). A service that binds 0.0.0.0 with
+      # no firewall opening is tailnet-reachable but not LAN-reachable; that's
       # deliberate.
       #
       # Ports deliberately open on br0 (the untrusted LAN), and why:

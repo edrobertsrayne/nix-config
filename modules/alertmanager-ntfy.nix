@@ -7,8 +7,8 @@ in {
       settings = {
         http.addr = "127.0.0.1:${toString ports.alertmanagerNtfy}";
         ntfy = {
-          # Loopback, not the public vhost: that path needs DNS, nginx and
-          # the ACME certificate, which are things these alerts report on.
+          # Loopback, not the public name or the Service: Cloudflare, the
+          # tunnel and the tailnet are all things these alerts report on.
           baseurl = "http://127.0.0.1:${toString ports.ntfy}";
           notification = {
             topic = "thor";

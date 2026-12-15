@@ -18,12 +18,9 @@
         blocky
         cadvisor
         capslock
-        cloudflared
         dlna
         docker
-        downloads-proxy
         fancontrol
-        heimdallr-proxy
         home-manager
         homepage
         immich

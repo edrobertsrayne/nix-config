@@ -50,6 +50,8 @@ in {
       ];
     };
 
+    tailnet.services.alertmanager."https:443" = "http://127.0.0.1:${toString ports.alertmanager}";
+
     monitoring.scrapeConfigs = [
       {
         job_name = "alertmanager";

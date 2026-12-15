@@ -8,38 +8,26 @@ in {
     imports = [
       inputs.self.modules.nixos.intel-vaapi
       inputs.self.modules.nixos.postgresql
-      (inputs.self.lib.mkProxiedService {
+      (inputs.self.lib.mkService {
         name = "Immich";
         subdomain = "photos";
         port = ports.immich;
         group = "Library";
         description = "Photo library";
         icon = "immich.png";
-        host = "127.0.0.1";
         probePath = "/api/server/ping";
-        # nginx defaults to 1 MB, which rejects photo/video uploads with 413.
-        # Settings match Immich's reverse-proxy guide.
-        extraConfig = ''
-          client_max_body_size 50000m;
-          proxy_request_buffering off;
-          client_body_buffer_size 1024k;
-          proxy_read_timeout 600s;
-          proxy_send_timeout 600s;
-          send_timeout 600s;
-        '';
+        tailnet = "photos";
       })
     ];
 
     services.immich = {
       enable = true;
       port = ports.immich;
-      # 0.0.0.0, not 127.0.0.1: the mobile app uses <tailscale-ip>:2283, not
-      # the hostname. With Tailscale down the hostname resolves publicly and
-      # returns the Access login as a 302, which the app mishandles; IP:port
-      # just times out. The firewall is the boundary, not the bind address: no
-      # openFirewall, so only loopback (nginx) and tailscale0 (trusted) reach
-      # this port. Unlike the loopback-only admin UIs
-      # (transmission/searxng/n8n), this has a non-Access client.
+      # 0.0.0.0, not 127.0.0.1: mobile apps still set to <tailscale-ip>:2283
+      # keep working; svc:photos is the preferred server URL (no Access login,
+      # no Cloudflare upload cap). The public name returns the Access login as
+      # a 302, which the app mishandles. No openFirewall, so only loopback and
+      # tailscale0 (trusted) reach this port.
       host = "0.0.0.0";
       mediaLocation = mediaDir;
     };

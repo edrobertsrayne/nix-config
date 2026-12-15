@@ -21,6 +21,7 @@
         alertmanager-ntfy
         alloy
         auto-upgrade
+        blackbox-exporter
         blocky
         grafana
         heimdallr-backup
@@ -39,11 +40,6 @@
         tailscale
         user
       ]);
-
-    # Postgres and n8n's published port bind the tailnet address, which may not
-    # exist yet when they start; without this Postgres would come up listening
-    # on localhost only.
-    boot.kernel.sysctl."net.ipv4.ip_nonlocal_bind" = 1;
 
     networking.hostName = "heimdallr";
     system.stateVersion = "26.11";
@@ -82,7 +78,10 @@
       fstrim.enable = true;
     };
 
-    networking.wireless.iwd.enable = true;
+    networking.wireless.iwd = {
+      enable = true;
+      settings.DriverQuirks.PowerSaveDisable = "brcmfmac";
+    };
     environment.persistence."/persist".directories = [
       {
         directory = "/var/lib/iwd";

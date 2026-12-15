@@ -11,6 +11,30 @@ _: {
         description = "Service tiles keyed by group name; each service module appends its entry here.";
       };
 
+      tunnel = {
+        id = lib.mkOption {
+          type = lib.types.nullOr lib.types.str;
+          default = null;
+          description = "UUID of this host's locally-managed Cloudflare tunnel, if it has one.";
+        };
+
+        ingress = lib.mkOption {
+          type = lib.types.attrsOf lib.types.str;
+          default = {};
+          description = "Public hostnames this host serves straight through its own Cloudflare tunnel, mapped to the local origin URL. The host's tunnel aspect serves them and owns their DNS records.";
+        };
+      };
+
+      tailnet.services = lib.mkOption {
+        type = lib.types.attrsOf (lib.types.attrsOf lib.types.str);
+        default = {};
+        example = {
+          grafana."https:443" = "http://127.0.0.1:3000";
+          postgres."tcp:5432" = "tcp://127.0.0.1:5432";
+        };
+        description = "Tailscale Services this host serves, keyed by service name (reachable as <name>.<tailnet>.ts.net). Each maps a `tailscale serve` listener (`https:<port>`, `http:<port>`, `tcp:<port>`, `tls-terminated-tcp:<port>`) to its local origin. The name follows whichever host declares it.";
+      };
+
       monitoring = {
         probeTargets = lib.mkOption {
           type = lib.types.attrsOf lib.types.str;

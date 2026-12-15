@@ -10,7 +10,7 @@ in {
     port = ports.karakeep;
   in {
     imports = [
-      (inputs.self.lib.mkProxiedService {
+      (inputs.self.lib.mkService {
         name = "Karakeep";
         subdomain = "keep";
         inherit port;

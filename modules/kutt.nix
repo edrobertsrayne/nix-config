@@ -4,14 +4,13 @@
 in {
   flake.modules.nixos.kutt = {config, ...}: {
     imports = [
-      (inputs.self.lib.mkProxiedService {
+      (inputs.self.lib.mkService {
         name = "Kutt";
         subdomain = "go";
         inherit port;
         group = "Tools";
         description = "URL shortener";
         icon = "kutt.png";
-        websockets = false;
         probePath = "/api/v2/health";
       })
     ];

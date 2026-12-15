@@ -5,7 +5,7 @@
 in {
   flake.modules.nixos.vaultwarden = {
     imports = [
-      (inputs.self.lib.mkProxiedService {
+      (inputs.self.lib.mkService {
         name = "Vaultwarden";
         subdomain = "vault";
         inherit port;

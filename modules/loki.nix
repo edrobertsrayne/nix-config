@@ -177,6 +177,8 @@ in {
       };
     };
 
+    tailnet.services.loki."https:443" = "http://127.0.0.1:${toString ports.loki}";
+
     monitoring.scrapeConfigs = [
       {
         job_name = "loki";
