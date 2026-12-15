@@ -36,7 +36,6 @@
         postgresql
         prometheus
         server
-        speedtest
         ssh
         tailscale
         user

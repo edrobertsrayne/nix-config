@@ -6,8 +6,6 @@ is down.
 ## Role
 
 - Prometheus, Alertmanager (to ntfy), Loki, Grafana, ntfy and n8n.
-- The hourly speed test and the ping probes (router, 1.1.1.1, 8.8.8.8), so
-  an ISP outage is still told apart from a LAN one when thor is down.
 - A second blocky DNS server, and the Postgres holding both blockies' query
   log. Postgres listens on localhost and is published as the Tailscale
   Service `svc:postgres` (raw TCP). Both blockies connect to it there;

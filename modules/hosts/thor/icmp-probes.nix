@@ -2,9 +2,9 @@
   inherit (inputs.self.settings) ports network;
 in {
   # Not monitoring.probeTargets: that option is HTTP-only and feeds ProbeFailed.
-  # Router vs. the two public resolvers separates a LAN fault from an ISP one.
-  # Run from heimdallr so they keep running when thor is down.
-  flake.modules.nixos.heimdallr = {
+  # Router vs. the two public resolvers separates a LAN fault from an ISP one;
+  # thor is the host on the LAN.
+  flake.modules.nixos.thor = {
     config,
     lib,
     ...
