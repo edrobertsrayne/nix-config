@@ -23,7 +23,7 @@ behind zram. The `tank` group has the same GID on thor and mimir
 - Apps: Vaultwarden, Karakeep, Kutt, SearXNG, Bar Assistant, BentoPDF,
   OpenTodo, Homepage, Portainer.
 - Infra: blocky and Postgres (Immich's), Samba and NFS, Tailscale,
-  cloudflared, the restic REST server, cAdvisor, blackbox, speedtest,
+  cloudflared, the restic REST server, cAdvisor, blackbox,
   smartd, fan control.
 
 ## Guests
