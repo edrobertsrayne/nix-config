@@ -78,7 +78,10 @@
       fstrim.enable = true;
     };
 
-    networking.wireless.iwd.enable = true;
+    networking.wireless.iwd = {
+      enable = true;
+      settings.DriverQuirks.PowerSaveDisable = "brcmfmac";
+    };
     environment.persistence."/persist".directories = [
       {
         directory = "/var/lib/iwd";
