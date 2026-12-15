@@ -1,5 +1,5 @@
 {inputs, ...}: let
-  inherit (inputs.self.settings) ports server;
+  inherit (inputs.self.settings) ports;
 in {
   flake.modules.nixos.alertmanager = {config, ...}: {
     services.prometheus = {
@@ -45,8 +45,7 @@ in {
 
       alertmanagers = [
         {
-          scheme = "https";
-          static_configs = [{targets = ["alertmanager.${server.tailnet}:443"];}];
+          static_configs = [{targets = ["127.0.0.1:${toString ports.alertmanager}"];}];
         }
       ];
     };

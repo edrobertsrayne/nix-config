@@ -8,13 +8,15 @@ is down.
 - Prometheus, Alertmanager (to ntfy), Loki, Grafana, ntfy and n8n.
 - A second blocky DNS server, and the Postgres holding both blockies' query
   log. Postgres listens on localhost and is published as the Tailscale
-  Service `svc:postgres` (raw TCP). Both blockies and Grafana connect to it
-  there.
+  Service `svc:postgres` (raw TCP). Both blockies connect to it there;
+  Grafana uses localhost.
 - Its own Cloudflare tunnel publishes Grafana, ntfy and n8n, so alerts and
   dashboards are reachable when thor is down.
 - Prometheus, Alertmanager, Loki, Grafana, ntfy and n8n are Tailscale
-  Services. Alloy on every host pushes to `svc:loki`, and Prometheus and the
-  Loki ruler alert through `svc:alertmanager`.
+  Services. Alloy on every host pushes to `svc:loki`. The alert path
+  (Prometheus and the Loki ruler to Alertmanager, Alertmanager to ntfy) and
+  Grafana's datasources stay on localhost, so alerts do not depend on
+  tailscaled.
 - Give it a DHCP reservation on the router and list it as the router's
   secondary DNS, so devices off the tailnet still resolve when thor is down.
 

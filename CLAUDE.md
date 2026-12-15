@@ -27,8 +27,9 @@ outside the repo, recovery traps); keep them high level.
   (`modules/lib/service.nix`) in its own aspect adds its public name to that
   host's Cloudflare tunnel (`tunnel.ingress`), an optional Tailscale Service
   (`tailnet.services`), a homepage tile and a blackbox probe. Each host's
-  `cloudflared-dns` unit syncs the CNAMEs. Other services reach it by its
-  Service URL (`lib.svcUrl`), never by host. A new Service must first be
+  `cloudflared-dns` unit syncs the CNAMEs. Services on other hosts reach it by
+  its Service URL (`lib.svcUrl`), never by host; consumers on the same host
+  use loopback. A new Service must first be
   defined in the Tailscale admin console with `tag:web`, or it never gets
   approved. Cloudflare Access is still managed in the dashboard (#277).
 - heimdallr runs the monitoring stack (Prometheus, Alertmanager, Loki,

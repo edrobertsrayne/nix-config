@@ -150,7 +150,7 @@ in {
               local.directory = "/var/lib/loki/rules";
             };
             rule_path = "/var/lib/loki/rules-temp";
-            alertmanager_url = inputs.self.lib.svcUrl "alertmanager";
+            alertmanager_url = "http://127.0.0.1:${toString ports.alertmanager}";
             ring.kvstore.store = "inmemory";
             enable_api = true;
           };
@@ -171,7 +171,7 @@ in {
             uid = "loki";
             type = "loki";
             access = "proxy";
-            url = inputs.self.lib.svcUrl "loki";
+            url = "http://127.0.0.1:${toString ports.loki}";
           }
         ];
       };

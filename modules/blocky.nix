@@ -1,5 +1,5 @@
 {inputs, ...}: let
-  inherit (inputs.self.settings) ports server;
+  inherit (inputs.self.settings) ports;
 in {
   flake.modules.nixos.blocky = {
     config,
@@ -8,8 +8,8 @@ in {
     ...
   }: let
     # The query log lives on the host that runs Grafana, which publishes its
-    # Postgres as svc:postgres. Both resolvers and Grafana reach it by that
-    # name (the host in the blocky-postgres URL), never by host.
+    # Postgres as svc:postgres. Both resolvers reach it by that name (the host
+    # in the blocky-postgres URL); Grafana, on the same host, uses loopback.
     holdsQueryLog = config.services.grafana.enable;
     queryLogUrl = "/run/credentials/blocky.service/query-log-url";
   in {
@@ -81,6 +81,10 @@ in {
             type = "postgresql";
             target = "file:${queryLogUrl}";
             logRetentionDays = 30;
+            # Once these run out blocky logs to the console until restarted;
+            # 30 x 10s rides out tailscaled starting and a heimdallr reboot.
+            creationAttempts = 30;
+            creationCooldown = "10s";
           };
           blocking = {
             loading.strategy = "fast";
@@ -202,7 +206,7 @@ in {
             uid = "blocky-postgres";
             type = "postgres";
             access = "proxy";
-            url = "postgres.${server.tailnet}:5432";
+            url = "127.0.0.1:${toString config.services.postgresql.settings.port}";
             user = "grafana";
             secureJsonData.password = "$__file{${config.age.secrets.grafana-postgres.path}}";
             jsonData = {
@@ -218,6 +222,10 @@ in {
     systemd.services =
       {
         blocky = {
+          wants = ["tailscaled.service"];
+          after =
+            ["tailscaled.service" "tailscaled-autoconnect.service"]
+            ++ lib.optionals holdsQueryLog ["tailscale-services.service" "postgresql.service"];
           serviceConfig.LoadCredential = "query-log-url:${config.age.secrets.blocky-postgres.path}";
         };
       }
