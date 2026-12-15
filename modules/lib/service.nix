@@ -10,7 +10,8 @@ in {
 
     # Imported by the service's own aspect, on the host that runs it: the host's
     # tunnel publishes it, and homepage and blackbox collect the tile and probe
-    # from every host.
+    # from every host. A host without a tunnel keeps its services on the
+    # tailnet.
     mkService = {
       name,
       subdomain,
@@ -28,8 +29,10 @@ in {
       origin = "http://127.0.0.1:${toString port}";
       viaTailnet = tailnet != null;
       svc = inputs.self.lib.svcUrl tailnet;
+      public = config.tunnel.id != null;
+      byHost = "http://${config.networking.hostName}:${toString port}";
     in {
-      tunnel.ingress = lib.genAttrs (map (s: "${s}.${domain}") ([subdomain] ++ aliases)) (_: origin);
+      tunnel.ingress = lib.mkIf public (lib.genAttrs (map (s: "${s}.${domain}") ([subdomain] ++ aliases)) (_: origin));
 
       tailnet.services = lib.optionalAttrs viaTailnet {
         ${tailnet}."https:443" = origin;
@@ -38,14 +41,19 @@ in {
       homepage.services.${group} = [
         {
           ${name} = {
-            href = "https://${subdomain}.${domain}";
+            href =
+              if public
+              then "https://${subdomain}.${domain}"
+              else if viaTailnet
+              then svc
+              else byHost;
             inherit description icon;
             siteMonitor =
               if viaTailnet
               then svc
               else if config.services.homepage-dashboard.enable
               then origin
-              else "http://${config.networking.hostName}:${toString port}";
+              else byHost;
           };
         }
       ];
