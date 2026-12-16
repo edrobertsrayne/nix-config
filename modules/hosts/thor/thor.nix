@@ -29,6 +29,7 @@
         karakeep
         kutt
         libvirt
+        music-resample
         navidrome
         nfs
         nginx
