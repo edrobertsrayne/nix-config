@@ -93,18 +93,9 @@ in {
             # parses; the `adblock/` variants are ABP syntax.
             denylists = {
               ads = [
-                "https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts"
                 "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/pro.txt"
-                "https://v.firebog.net/hosts/AdguardDNS.txt"
-                "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/popupads.txt"
-                (pkgs.writeText "adblock.txt" ''
-                  mediavisor.doubleclick.net
-                  affiliationjs.s3.amazonaws.com
-                  afs.googlesyndication.com
-                '')
               ];
               trackers = [
-                "https://v.firebog.net/hosts/Easyprivacy.txt"
                 "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/native.amazon.txt"
                 "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/native.apple.txt"
                 "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/native.huawei.txt"
@@ -114,59 +105,18 @@ in {
                 "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/native.vivo.txt"
                 "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/native.oppo-realme.txt"
                 "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/native.xiaomi.txt"
-                # Malware, phishing, cryptojacking and scam domains. The full
-                # `tif` list is 2.2M entries; `medium` is the tier that fits a
-                # resolver also holding everything above it.
-                "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/tif.medium.txt"
+                "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/tif.txt"
                 "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/dyndns.txt"
-                "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/hoster.txt"
                 (pkgs.writeText "trackers.txt" ''
-                  api.luckyorange.com
-                  cdn.luckyorange.com
-                  w1.luckyorange.com
-                  ads.facebook.com
-                  advertising.twitter.com
                   widgets.pinterest.com
-                  samsung-com.112.2o7.net
-                  api.bugsnag.com
-                  app.bugsnag.com
-                  browser.sentry-cdn.com
-                  app.getsentry.com
-                  adm.hotjar.com
-                  identify.hotjar.com
-                  insights.hotjar.com
-                  surveys.hotjar.com
-                  tools.mouseflow.com
-                  cdn-test.mouseflow.com
-                  realtime.luckyorange.com
-                  claritybt.freshmarketer.com
-                  fwtracks.freshmarketer.com
-                  udcm.yahoo.com
-                  log.fc.yahoo.com
-                  adtech.yahooinc.com
-                  appmetrica.yandex.ru
-                  metrika.yandex.ru
                 '')
               ];
             };
             allowlists = {
               ads = [
                 (pkgs.writeText "whitelist.txt" ''
-                  clients4.google.com
-                  clients2.google.com
                   s.youtube.com
-                  video-stats.youtube.com
-                  www.googleapis.com
-                  youtubei.googleapis.com
-                  oauthaccountmanager.googleapis.com
-                  android.clients.google.com
-                  reminders-pa.googleapis.com
-                  firestore.googleapis.com
-                  gstaticadssl.l.google.com
-                  googleapis.l.google.com
-                  dl.google.com
-                  redirector.gvt1.com
-                  mtalk.google.com
+                  video-stats.l.google.com
                 '')
               ];
             };
