@@ -1,6 +1,7 @@
 _: {
-  flake.modules.homeManager.utilities = _: {
+  flake.modules.homeManager.utilities = {pkgs, ...}: {
     home.packages = [
+      pkgs.ncdu
     ];
   };
 }

@@ -12,6 +12,8 @@ outside the repo, recovery traps); keep them high level.
   status/logs, run `hostname` first — the session may already be running
   directly on the target machine (e.g. on thor itself), in which case just
   run the commands locally instead of over SSH.
+- Never build aarch64 packages on x86 hardware; use the `--build-host` flag
+  to build them on the target aarch64 host.
 - `import-tree` loads every git-tracked `.nix` file under `modules/`. A new
   file does nothing until it is `git add`-ed. Files prefixed `_` are tracked
   but not auto-loaded; something must import them explicitly (`thor.nix`
