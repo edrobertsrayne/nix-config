@@ -58,8 +58,6 @@ from thor, so they have no nix-daemon.
 
 - `hoas` (Home Assistant) is a libvirt VM, not declared in Nix. Its images are
   on the snapshotted `zroot/libvirt` dataset.
-- `binfmt.nix` emulates aarch64 so thor can build heimdallr and the installer;
-  the Pi kernel is in no binary cache.
 - PiKVM is the way in when SSH is gone.
 
 ## Backups
