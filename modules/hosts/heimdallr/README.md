@@ -35,30 +35,23 @@ is down.
   `heimdallr.nix` copy Raspberry Pi OS's, because roaming and handshake
   offload drop connections.
 
-## Installing
+## Reinstalling
 
-Disko erases both the NVMe and the SD card, so check which machine you are on.
+Boot the stock NixOS aarch64 SD image from a USB stick and install with
+nixos-anywhere. Things the code cannot tell you:
 
-1. Write the stock NixOS aarch64 SD image to a **USB stick**; the SD card is
-   an install target. Boot with an empty SD card in.
-2. The host key must exist in `/persist/etc/ssh` before first boot. Its public
-   half is the `heimdallr` recipient in `secrets/secrets.nix`; the private half
-   is kept outside the repo in `~/.local/share/heimdallr-bootstrap`. If it is
-   lost, make a new one, update `secrets.nix` and re-key `tailscale.age`.
-3. From thor, install with `nixos-anywhere --build-on local --phases
-   disko,install --extra-files ~/.local/share/heimdallr-bootstrap`. Build
-   locally, not on the installer. The first build compiles the Pi kernel under
-   QEMU and takes hours. `--phases disko,install` skips kexec and the
-   automatic reboot, which the Pi cannot do.
-4. Power off, remove the USB stick, boot, and confirm `/` is on NVMe and
-   `/boot` is on the SD card.
-5. Join Wi-Fi with `iwctl`. If Tailscale shows logged out, the auth key in
-   `secrets/tailscale.age` is expired or single-use: run
-   `sudo tailscale up --ssh` and replace the key. Delete the installer's stale
-   node in the Tailscale admin console.
-
-If it fails to boot, boot the installer from USB and repeat. After a reinstall
-the SSH host key changes, so `ssh-keygen -R` the old one.
+- Disko erases both the NVMe and the SD card.
+- The Pi cannot kexec or reboot itself, so use `--phases disko,install`.
+- The host key must exist in `/persist/etc/ssh` before first boot, passed with
+  `--extra-files ~/.local/share/heimdallr-bootstrap` (outside the repo). Its
+  public half is the `heimdallr` recipient in `secrets/secrets.nix`; if the
+  private half is lost, make a new key, update `secrets.nix` and re-key
+  `tailscale.age`.
+- If Tailscale shows logged out after boot, the auth key in
+  `secrets/tailscale.age` is expired or single-use: run
+  `sudo tailscale up --ssh` and replace it, then delete the installer's stale
+  node in the Tailscale admin console.
+- After a reinstall the SSH host key changes, so `ssh-keygen -R` the old one.
 
 ## Deploying
 
