@@ -13,7 +13,6 @@ commands; most maintenance is done by agents.
 | mimir | Download stack (\*arr, SABnzbd, Transmission, slskd), behind a Mullvad exit node | microvm guest on thor | thor's rebuild |
 | njord | Dokploy and its apps, published by a Cloudflare tunnel | microvm guest on thor | thor's rebuild |
 | [heimdallr](modules/hosts/heimdallr/README.md) | Monitoring, ntfy, n8n, second DNS | Raspberry Pi 5, NVMe + SD | Own `nixos-rebuild` from thor; nightly auto-upgrade |
-| rpi5-installer | USB image used to install heimdallr | Raspberry Pi 5 | Built on demand |
 
 Not declared here:
 

@@ -1,6 +1,6 @@
 {
   systems = [
     "x86_64-linux"
-    "aarch64-linux" # rpi5
+    "aarch64-linux"
   ];
 }
