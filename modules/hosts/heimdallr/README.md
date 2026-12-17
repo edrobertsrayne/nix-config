@@ -39,8 +39,8 @@ is down.
 
 Disko erases both the NVMe and the SD card, so check which machine you are on.
 
-1. Build `rpi5-installer` (`system.build.sdImage`) and write it to a **USB
-   stick**; the SD card is an install target. Boot with an empty SD card in.
+1. Write the stock NixOS aarch64 SD image to a **USB stick**; the SD card is
+   an install target. Boot with an empty SD card in.
 2. The host key must exist in `/persist/etc/ssh` before first boot. Its public
    half is the `heimdallr` recipient in `secrets/secrets.nix`; the private half
    is kept outside the repo in `~/.local/share/heimdallr-bootstrap`. If it is
