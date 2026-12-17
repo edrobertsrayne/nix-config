@@ -12,12 +12,13 @@ in {
         description = "URL shortener";
         icon = "kutt.png";
         probePath = "/api/v2/health";
+        bypass = true;
       })
     ];
 
-    # Holds `JWT_SECRET`. go.<domain> is bypassed in Cloudflare Access so
-    # short links work for anyone; Kutt's own login is the only gate on
-    # creating and managing links.
+    # Holds `JWT_SECRET`. go.<domain> bypasses Cloudflare Access so short
+    # links work for anyone; Kutt's own login is the only gate on creating and
+    # managing links.
     age.secrets.kutt.file = ../secrets/kutt.age;
 
     # SQLite database lives here. Under /srv, so it is already covered by the

@@ -12,6 +12,7 @@ in {
       description = "Workflow automation";
       icon = "n8n.png";
       probePath = "/healthz";
+      bypass = true;
       tailnet = "n8n";
     })
     ({config, ...}: {

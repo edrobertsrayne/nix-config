@@ -22,6 +22,9 @@ in {
       aliases ? [],
       probe ? true,
       probePath ? "",
+      # Skip Cloudflare Access: the service has its own login or must be
+      # reachable by anyone with the link.
+      bypass ? false,
       # Tailscale Service name, for services something else talks to or that
       # need to skip Cloudflare (upload size, timeouts).
       tailnet ? null,
@@ -31,8 +34,10 @@ in {
       svc = inputs.self.lib.svcUrl tailnet;
       public = config.tunnel.id != null;
       byHost = "http://${config.networking.hostName}:${toString port}";
+      names = map (s: "${s}.${domain}") ([subdomain] ++ aliases);
     in {
-      tunnel.ingress = lib.mkIf public (lib.genAttrs (map (s: "${s}.${domain}") ([subdomain] ++ aliases)) (_: origin));
+      tunnel.ingress = lib.mkIf public (lib.genAttrs names (_: origin));
+      tunnel.bypass = lib.optionals (public && bypass) names;
 
       tailnet.services = lib.optionalAttrs viaTailnet {
         ${tailnet}."https:443" = origin;

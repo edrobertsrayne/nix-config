@@ -45,8 +45,9 @@ Not declared here:
   (`modules/cloudflared.nix`, UUID in `modules/hosts/<host>/cloudflared.nix`)
   that serves the services on that host from loopback, with one CNAME per
   name synced from the config. There is no wildcard CNAME. Cloudflare Access
-  gates them through a wildcard Access app plus a few bypass apps, both
-  managed in the dashboard. njord's tunnel serves `robertsrayne.uk`.
+  gates them through a wildcard allow app managed in the dashboard (it lists
+  personal emails) plus bypass apps synced from the config. njord's tunnel
+  serves `robertsrayne.uk`.
 - On the tailnet, services that others talk to, or that need to skip
   Cloudflare (uploads, timeouts), are Tailscale Services at
   `https://<name>.dusky-bellatrix.ts.net`, served from whichever host
