@@ -23,6 +23,12 @@ _: {
           default = {};
           description = "Public hostnames this host serves straight through its own Cloudflare tunnel, mapped to the local origin URL. The host's tunnel aspect serves them and owns their DNS records.";
         };
+
+        bypass = lib.mkOption {
+          type = lib.types.listOf lib.types.str;
+          default = [];
+          description = "Names from tunnel.ingress that skip Cloudflare Access. The host's sync unit owns one bypass Access app for each; every other name falls under the wildcard allow app managed in the dashboard.";
+        };
       };
 
       tailnet.services = lib.mkOption {

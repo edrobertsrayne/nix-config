@@ -13,6 +13,7 @@ in {
         description = "Password manager";
         icon = "vaultwarden.png";
         probePath = "/alive";
+        bypass = true;
       })
     ];
 

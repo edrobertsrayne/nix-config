@@ -12,6 +12,7 @@ in {
       description = "Push notifications";
       icon = "ntfy.png";
       probePath = "/v1/health";
+      bypass = true;
       tailnet = "ntfy";
     })
     {

@@ -33,7 +33,9 @@ outside the repo, recovery traps); keep them high level.
   its Service URL (`lib.svcUrl`), never by host; consumers on the same host
   use loopback. A new Service must first be
   defined in the Tailscale admin console with `tag:web`, or it never gets
-  approved. Cloudflare Access is still managed in the dashboard (#277).
+  approved. `bypass = true` adds a bypass Access app, synced by the host's
+  `cloudflared-access` unit; the wildcard allow app stays in the dashboard
+  because it lists personal emails.
 - heimdallr runs the monitoring stack (Prometheus, Alertmanager, Loki,
   Grafana), ntfy and n8n. Each host declares its own scrape jobs and
   dashboards under `monitoring.*`; Prometheus and Grafana on heimdallr collect

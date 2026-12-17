@@ -18,6 +18,7 @@ in {
         description = "Bookmark manager";
         icon = "karakeep.png";
         probePath = "/api/health";
+        bypass = true;
       })
     ];
 
