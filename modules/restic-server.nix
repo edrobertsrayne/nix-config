@@ -39,14 +39,14 @@ in {
     # Forget/prune only: no paths, so the module skips the backup step. Runs
     # as restic so pruned repos stay owned by the rest-server's user.
     services.restic.backups = lib.listToAttrs (map (c:
-      lib.nameValuePair "clients-${c}" (config.backup.restic.jobDefaults
-        // {
-          repository = "${dataDir}/${c}";
-          user = "restic";
-          # After thor's own jobs, so they don't share the disk.
-          timerConfig = config.backup.restic.jobDefaults.timerConfig // {OnCalendar = "05:00";};
-        }))
-    clients);
+        lib.nameValuePair "clients-${c}" (config.backup.restic.jobDefaults
+          // {
+            repository = "${dataDir}/${c}";
+            user = "restic";
+            # After thor's own jobs, so they don't share the disk.
+            timerConfig = config.backup.restic.jobDefaults.timerConfig // {OnCalendar = "05:00";};
+          }))
+      clients);
 
     systemd = {
       services =

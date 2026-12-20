@@ -24,10 +24,10 @@ _: {
           done
 
         ${lib.concatLines (lib.concatLists (lib.mapAttrsToList (name:
-          lib.mapAttrsToList (listener: origin: let
-            parts = lib.splitString ":" listener;
-          in "tailscale serve --service=${lib.escapeShellArg "svc:${name}"} --${lib.head parts}=${lib.last parts} ${lib.escapeShellArg origin}"))
-        config.tailnet.services))}
+            lib.mapAttrsToList (listener: origin: let
+              parts = lib.splitString ":" listener;
+            in "tailscale serve --service=${lib.escapeShellArg "svc:${name}"} --${lib.head parts}=${lib.last parts} ${lib.escapeShellArg origin}"))
+          config.tailnet.services))}
       '';
     };
   in {
