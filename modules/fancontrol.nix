@@ -6,8 +6,6 @@ _: {
   }: {
     hardware.fancontrol.enable = false;
 
-    # The IT8613 Super I/O chip needs the out-of-tree it87 driver; nixpkgs
-    # installs it under updates/, which shadows the in-tree module.
     boot = {
       extraModulePackages = [config.boot.kernelPackages.it87];
       kernelModules = ["it87"];
