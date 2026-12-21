@@ -14,9 +14,7 @@
       reasoning_effort = "high";
     };
 
-    # The decomposer routes kanban tasks to a profile by its description.
     profiles = {
-      orchestrator.description = "Kanban orchestrator";
       planner.description = "Plans and designs: turns a goal into a written implementation plan (approach, steps, risks, acceptance criteria) for other agents. Use for planning, design, architecture and research-before-building tasks; it does not implement.";
     };
 
@@ -62,7 +60,6 @@
         };
         gateway.multiplex_profiles = true;
         kanban = {
-          orchestrator_profile = "orchestrator";
           auto_decompose = true;
         };
         # The merge keeps keys Nix doesn't set, so a half-configured block
