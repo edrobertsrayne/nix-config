@@ -1,4 +1,6 @@
-{inputs, ...}: {
+{inputs, ...}: let
+  inherit (inputs.self.settings) ports;
+in {
   flake.modules.nixos.hermes-agent = {
     config,
     lib,
@@ -64,7 +66,15 @@
         };
         # The merge keeps keys Nix doesn't set, so a half-configured block
         # written by the app would otherwise survive.
-        webapp.enabled = false;
+        # Public PKCE client from `hermes webapp register --lan`, which the
+        # managed install refuses (run with HERMES_MANAGED=false). The Portal
+        # holds the http://192.168.68.128:9120/auth/callback redirect for it.
+        dashboard.oauth.client_id = "agent:cmxxskx0u0084qe02y4ewd79l";
+        webapp = {
+          enabled = true;
+          host = "0.0.0.0";
+          port = ports.hermesWebapp;
+        };
       };
       hermesHomeFiles."profiles/planner/SOUL.md" = ''
         You are the Hermes planner. You turn a goal into a written plan that other agents carry out. Be direct and specific; no filler.
@@ -74,6 +84,11 @@
       environmentFiles = [config.age.secrets.hermes-agent.path];
       stateDir = "/persist/var/lib/hermes";
     };
+
+    # Plain HTTP on the LAN only. Safe to open because the gateway refuses
+    # remote clients until a sign-in provider is registered; a signed-in user
+    # gets a shell as the hermes user.
+    networking.firewall.interfaces.br0.allowedTCPPorts = [ports.hermesWebapp];
 
     # The module has no profile option, and a profile does not read the root
     # .env, so each carries its own copy of the secrets.
