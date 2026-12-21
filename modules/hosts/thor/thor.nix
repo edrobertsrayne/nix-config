@@ -21,6 +21,7 @@
         dlna
         docker
         fancontrol
+        hermes-agent
         home-manager
         homepage
         immich
