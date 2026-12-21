@@ -38,6 +38,9 @@
           ${pkgs.coreutils}/bin/env -C ${cfg.workingDirectory} \
           HERMES_HOME=${cfg.stateDir}/.hermes ${cfg.package}/bin/hermes "$@"
       '')
+      # Hermes Desktop's SSH connection runs `python3` on this host, and NixOS
+      # has none on PATH by default.
+      pkgs.python3
     ];
   };
 }
