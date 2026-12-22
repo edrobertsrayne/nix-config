@@ -168,10 +168,6 @@
       type = types.port;
       default = 8000;
     };
-    hermesWebapp = mkOption {
-      type = types.port;
-      default = 9120;
-    };
     hindsightApi = mkOption {
       type = types.port;
       default = 8888;

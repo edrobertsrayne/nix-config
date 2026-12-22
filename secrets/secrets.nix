@@ -13,7 +13,6 @@ let
 in {
   "tailscale.age".publicKeys = mimirSystems ++ [heimdallr] ++ users;
   "homepage.age".publicKeys = systems ++ users;
-  "hermes-agent.age".publicKeys = systems ++ users;
   "cloudflare-thor.age".publicKeys = systems ++ users;
   "cloudflare-njord.age".publicKeys = njordSystems ++ users;
   "cloudflare-heimdallr.age".publicKeys = heimdallrSystems ++ users;

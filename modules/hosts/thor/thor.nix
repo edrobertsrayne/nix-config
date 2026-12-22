@@ -21,7 +21,6 @@
         dlna
         docker
         fancontrol
-        hermes-agent
         hindsight
         home-manager
         homepage
