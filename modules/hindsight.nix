@@ -3,9 +3,7 @@
 in {
   flake.modules.nixos.hindsight = {config, ...}: {
     imports = [
-      # Only the UI goes through mkService: it is the Access-gated public
-      # name. The API is declared below, because mkService would also publish
-      # it on the tunnel.
+      # UI only: mkService would also put the API on the tunnel.
       (inputs.self.lib.mkService {
         name = "Hindsight";
         subdomain = "hindsight";
@@ -26,7 +24,6 @@ in {
     # /srv, so the thor-state restic snapshot covers it.
     systemd.tmpfiles.rules = ["d /srv/hindsight 0750 1000 1000 -"];
 
-    # Not in nixpkgs, so it runs as a container.
     virtualisation.oci-containers.containers.hindsight = {
       image = "images.hindsight.ai/hindsight:latest";
       autoStart = true;
