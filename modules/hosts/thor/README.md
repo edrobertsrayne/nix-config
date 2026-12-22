@@ -28,21 +28,98 @@ behind zram. The `tank` group has the same GID on thor and mimir
 
 ## Hindsight
 
-Hindsight's API listens only on `127.0.0.1:8888`; the Control Plane is
-disabled. Its PostgreSQL data lives in the `hindsight_pg_data` Docker volume
-under `/srv/docker`, which Restic excludes, so `hindsight-backup.service` runs
-`hindsight-admin backup` into `/var/lib/hindsight/backups/hindsight.zip` before
-the nightly `thor-state` snapshot. Restore with a fresh database volume and
-`docker exec hindsight hindsight-admin restore /backups/hindsight.zip --yes`;
-restore replaces the target schema.
+Hindsight `1.4.0` and `pgvector/pgvector:pg18` are digest-pinned in
+`modules/hindsight.nix`, on an isolated `hindsight` Docker network. Only the
+API is published, on loopback `127.0.0.1:8888`; the Control Plane is disabled
+(`HINDSIGHT_ENABLE_CP=false`) and the database container publishes no host
+port. Change the tag and digest deliberately, after a backup.
+
+### OpenCode Go
+
+The API runs with `HINDSIGHT_API_LLM_PROVIDER=opencode-go`,
+`HINDSIGHT_API_LLM_MODEL=deepseek-v4.1-flash` and
+`HINDSIGHT_API_LLM_BASE_URL=https://opencode.ai/inference/go/openai/v1`.
+Hindsight's built-in default (`deepseek-v4-flash` on the legacy `/zen/go/v1`
+endpoint) is absent from the current OpenCode catalog; recheck
+`https://opencode.ai/inference/go/v1/models` before changing the pin.
+
+Secrets are agenix files in `secrets/`, root-owned mode `0400`, declared in
+`modules/hindsight.nix`. Only ciphertext is committed.
+`secrets/hindsight.age` is a dotenv file read by Hindsight:
+
+```dotenv
+HINDSIGHT_API_LLM_API_KEY=<opencode-go-api-key>
+HINDSIGHT_API_DATABASE_URL=postgresql://hindsight_user:<db-password>@hindsight-db:5432/hindsight_db
+HINDSIGHT_API_TENANT_API_KEY=<hindsight-tenant-api-key>
+HINDSIGHT_API_MCP_AUTH_TOKEN=<hindsight-mcp-token>
+```
+
+`secrets/hindsight-db.age` holds the matching
+`POSTGRES_PASSWORD=<db-password>`. Generate the database password and Hindsight
+tokens with `openssl rand -hex 32`; the OpenCode Go key is only the LLM
+credential, not the Hindsight client key. Hindsight reads
+`HINDSIGHT_API_LLM_API_KEY`, not `OPENCODE_GO_API_KEY`. Edit with
+`agenix -e secrets/hindsight.age` and `agenix -e secrets/hindsight-db.age`;
+never put plaintext in the repo or Nix `environment`.
+
+### Storage and backups
+
+Its PostgreSQL data lives in the `hindsight_pg_data` Docker volume under
+`/srv/docker`, which survives thor's root wipe but is excluded from Restic.
+`/var/lib/hindsight/backups` is persisted under `/persist`;
+`hindsight-backup.service` runs `hindsight-admin backup` into
+`/var/lib/hindsight/backups/hindsight.zip` before the nightly `thor-state`
+snapshot, so Restic keeps historical copies. Back up manually with
+`docker exec hindsight hindsight-admin backup /backups/manual.zip`. Restore
+only into a fresh database volume: stop `docker-hindsight.service`, remove
+`hindsight_pg_data` (or use a new volume), start `docker-hindsight-db.service`,
+then `docker exec hindsight hindsight-admin restore /backups/hindsight.zip --yes`.
+Restore replaces the target schema; preserve the old volume until recall is
+verified.
+
+### Health checks
+
+```sh
+systemctl is-active docker-hindsight-db.service docker-hindsight.service
+docker exec hindsight-db pg_isready -U hindsight_user -d hindsight_db
+curl -fsS http://127.0.0.1:8888/health/live
+curl -fsS http://127.0.0.1:8888/health/ready
+```
+
+`/health/live` is liveness; `/health/ready` checks the database and is what
+`docker-hindsight.service` waits for on start (up to 300 seconds). An
+unauthenticated `GET /v1/default/banks` must return `401`.
+
+### Tailnet access
 
 Tailnet-only access is `https://hindsight.dusky-bellatrix.ts.net/` via
 `svc:hindsight`; thor's `tailscale-services` unit runs
 `tailscale serve --service=svc:hindsight --https=443 http://127.0.0.1:8888`.
 The service must first be defined in the Tailscale admin console with endpoint
-`tcp:443` and `tag:web` (or it is never approved); grant only intended
-users/tags access to port 443. Do not add a Cloudflare tunnel ingress, Funnel,
-or LAN firewall opening for Hindsight.
+`tcp:443` and `tag:web` (or it is never approved), with thor (`tag:server`)
+approved as a service host and access granted only to intended users/tags on
+port 443; do not weaken ACLs. Verify with:
+
+```sh
+tailscale serve status --json | jq '.Services."svc:hindsight"'
+tailscale status --json | jq '.Self.CapMap."service-host"'
+```
+
+Do not add a Cloudflare tunnel ingress, Funnel, or LAN firewall opening for
+Hindsight.
+
+### Deploy, rollback, and manual steps
+
+Deploy with `nix fmt`, `nix flake check`, then
+`sudo nixos-rebuild test --flake .#thor`; verify the health checks and tailnet
+URL before `sudo nixos-rebuild switch --flake .#thor`. Merging to `main` also
+deploys through thor's nightly upgrade. A failed `test` generation rolls back
+with `sudo nixos-rebuild switch --rollback`; leave both volumes in place. To
+withdraw the Tailscale endpoint first, run
+`tailscale serve drain svc:hindsight`, then
+`tailscale serve clear svc:hindsight`. Never point an older Hindsight image at
+a schema migrated by a newer release: restore the pre-upgrade backup into a
+fresh database volume and verify recall before switching back.
 
 ## Guests
 
