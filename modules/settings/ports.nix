@@ -168,6 +168,10 @@
       type = types.port;
       default = 8000;
     };
+    hermesWebapp = mkOption {
+      type = types.port;
+      default = 9120;
+    };
     karakeep = mkOption {
       type = types.port;
       default = 8081;
