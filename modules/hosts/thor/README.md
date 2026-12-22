@@ -36,6 +36,14 @@ the nightly `thor-state` snapshot. Restore with a fresh database volume and
 `docker exec hindsight hindsight-admin restore /backups/hindsight.zip --yes`;
 restore replaces the target schema.
 
+Tailnet-only access is `https://hindsight.dusky-bellatrix.ts.net/` via
+`svc:hindsight`; thor's `tailscale-services` unit runs
+`tailscale serve --service=svc:hindsight --https=443 http://127.0.0.1:8888`.
+The service must first be defined in the Tailscale admin console with endpoint
+`tcp:443` and `tag:web` (or it is never approved); grant only intended
+users/tags access to port 443. Do not add a Cloudflare tunnel ingress, Funnel,
+or LAN firewall opening for Hindsight.
+
 ## Guests
 
 mimir and njord are microvm.nix guests (`_microvm-host.nix`, `bridge.nix`),

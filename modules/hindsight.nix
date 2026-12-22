@@ -24,6 +24,10 @@ in {
       };
     };
 
+    # Tailnet-only: mkService would add Cloudflare ingress because thor has a
+    # tunnel; Hindsight must not be public.
+    tailnet.services.hindsight."https:443" = "http://127.0.0.1:${toString ports.hindsight}";
+
     virtualisation.oci-containers.backend = "docker";
 
     systemd = {
