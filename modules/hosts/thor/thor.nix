@@ -22,6 +22,7 @@
         docker
         fancontrol
         hermes-agent
+        hindsight
         home-manager
         homepage
         immich

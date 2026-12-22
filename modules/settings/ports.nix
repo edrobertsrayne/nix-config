@@ -172,6 +172,14 @@
       type = types.port;
       default = 9120;
     };
+    hindsightApi = mkOption {
+      type = types.port;
+      default = 8888;
+    };
+    hindsight = mkOption {
+      type = types.port;
+      default = 9999;
+    };
     karakeep = mkOption {
       type = types.port;
       default = 8081;

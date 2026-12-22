@@ -19,6 +19,7 @@ in {
   "cloudflare-heimdallr.age".publicKeys = heimdallrSystems ++ users;
   "cloudflare-tunnel-sync.age".publicKeys = heimdallrSystems ++ users;
   "karakeep.age".publicKeys = systems ++ users;
+  "hindsight.age".publicKeys = systems ++ users;
   "kutt.age".publicKeys = systems ++ users;
   "n8n.age".publicKeys = heimdallrSystems ++ users;
   "searxng.age".publicKeys = systems ++ users;
