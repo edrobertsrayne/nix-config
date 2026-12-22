@@ -20,7 +20,6 @@
       #   137-139,445/tcp          samba.nix             guest-read media/music (Sonos etc.)
       #   8096/tcp,1900+7359/udp   jellyfin.nix          LAN players; Jellyfin auths itself
       #   8200/tcp,1900/udp        dlna.nix              DLNA is LAN-only; same tree as guest SMB
-      #   9120/tcp                 hermes-agent.nix      Hermes Webapp; gateway requires Nous Portal sign-in
       # And on mimir's own firewall, for the download stack:
       #   51413/tcp+udp            downloads/transmission.nix inbound BitTorrent peers (WAN, via router)
       #   50300/tcp                downloads/slskd.nix   inbound Soulseek peers (WAN, via router)
