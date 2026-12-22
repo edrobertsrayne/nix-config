@@ -16,7 +16,8 @@ in {
             # non-zero on SIGTERM. Only "Failed with result" is counted: it
             # covers every failure type and is logged once per failure. The 1h
             # window catches slow loops: acme-order-renew retried every 15m for
-            # 8 days without tripping a 5m window.
+            # 8 days without tripping a 5m window. The 20m window and for: 30m
+            # drop a burst of failures at boot that settles within minutes.
             - alert: SystemdUnitCrashLooping
               expr: |
                 sum by (host, name) (
@@ -24,6 +25,13 @@ in {
                     {job="systemd-journal", unit="init.scope"} |= "Failed with result" | regexp `^(?P<name>\S+): Failed with result` [1h]
                   )
                 ) > 2
+                and
+                sum by (host, name) (
+                  count_over_time(
+                    {job="systemd-journal", unit="init.scope"} |= "Failed with result" | regexp `^(?P<name>\S+): Failed with result` [20m]
+                  )
+                ) > 0
+              for: 30m
               labels:
                 severity: critical
               annotations:
