@@ -10,7 +10,7 @@ in {
         configuration = {
           route = {
             receiver = "ntfy";
-            group_by = ["alertname" "instance" "severity"];
+            group_by = ["alertname" "instance" "host" "name" "severity"];
             group_wait = "30s";
             group_interval = "5m";
             repeat_interval = "12h";

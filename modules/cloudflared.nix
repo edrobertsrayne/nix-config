@@ -170,6 +170,13 @@ in {
       in {
         cloudflared-dns = sync syncDns;
         cloudflared-access = sync syncAccess;
+
+        # cloudflared exits if DNS fails at boot, and the default start limit
+        # gives up within a second, leaving the tunnel down until reset.
+        "cloudflared-tunnel-${id}" = {
+          startLimitIntervalSec = 0;
+          serviceConfig.RestartSec = 10;
+        };
       };
     };
   };

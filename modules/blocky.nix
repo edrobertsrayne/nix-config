@@ -173,9 +173,11 @@ in {
       {
         blocky = {
           wants = ["tailscaled.service"];
-          after =
-            ["tailscaled.service" "tailscaled-autoconnect.service"]
-            ++ lib.optionals holdsQueryLog ["tailscale-services.service" "postgresql.service"];
+          # Not after tailscaled-autoconnect (or tailscale-services, which waits
+          # on it): that can sit out a 90s timeout when the network is down at
+          # boot, leaving the host with no resolver. queryLog's creationAttempts
+          # cover svc:postgres coming up later.
+          after = ["tailscaled.service"] ++ lib.optional holdsQueryLog "postgresql.service";
           serviceConfig.LoadCredential = "query-log-url:${config.age.secrets.blocky-postgres.path}";
         };
       }

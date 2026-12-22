@@ -60,6 +60,16 @@ _: {
       };
     };
 
+    # Waits for BackendState=Running; with no network at boot it hits its 90s
+    # start timeout and is never retried.
+    systemd.services.tailscaled-autoconnect = {
+      startLimitIntervalSec = 0;
+      serviceConfig = {
+        Restart = "on-failure";
+        RestartSec = "30s";
+      };
+    };
+
     environment.persistence."/persist".directories = ["/var/lib/tailscale"];
   };
 }
