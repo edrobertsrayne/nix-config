@@ -75,7 +75,9 @@ order for manual deploys are in `CLAUDE.md`.
 
 Each module declares its own `monitoring.*` scrape jobs and Grafana
 dashboards; Prometheus and Grafana on heimdallr collect them from every host.
-Alerts go Prometheus → Alertmanager → ntfy (`modules/alert-rules.nix`).
+Alerts go Prometheus and the Loki ruler → Alertmanager → `alertmanager-ntfy` →
+ntfy (`modules/alert-rules.nix`); see the [heimdallr alerting
+guide](modules/hosts/heimdallr/README.md#alerting).
 Dashboards are read-only in Grafana; changes go through the repo.
 
 Community dashboards in `modules/dashboards/` are patched once and committed;
