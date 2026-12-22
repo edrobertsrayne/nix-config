@@ -88,15 +88,16 @@ in {
           server.http_listen_port = ports.loki;
           auth_enabled = false;
 
+          # Loki's default interface list has no match on heimdallr, so memberlist
+          # init fails unless an address is given.
+          common = {
+            instance_addr = "127.0.0.1";
+            replication_factor = 1;
+            ring.kvstore.store = "inmemory";
+          };
+
           ingester = {
-            lifecycler = {
-              address = "127.0.0.1";
-              ring = {
-                kvstore.store = "inmemory";
-                replication_factor = 1;
-              };
-              final_sleep = "0s";
-            };
+            lifecycler.final_sleep = "0s";
             chunk_idle_period = "1h";
             max_chunk_age = "1h";
             chunk_target_size = 999999;
@@ -151,7 +152,6 @@ in {
             };
             rule_path = "/var/lib/loki/rules-temp";
             alertmanager_url = "http://127.0.0.1:${toString ports.alertmanager}";
-            ring.kvstore.store = "inmemory";
             enable_api = true;
           };
         };
@@ -175,6 +175,13 @@ in {
           }
         ];
       };
+    };
+
+    # The default start limit gives up within seconds of a boot-time failure,
+    # leaving loki down until someone resets it.
+    systemd.services.loki = {
+      startLimitIntervalSec = 0;
+      serviceConfig.RestartSec = 10;
     };
 
     tailnet.services.loki."https:443" = "http://127.0.0.1:${toString ports.loki}";
