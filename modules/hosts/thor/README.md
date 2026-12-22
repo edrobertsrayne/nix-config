@@ -26,6 +26,16 @@ behind zram. The `tank` group has the same GID on thor and mimir
   cloudflared, the restic REST server, cAdvisor, blackbox, speedtest,
   smartd, fan control.
 
+## Hindsight
+
+Hindsight's API listens only on `127.0.0.1:8888`; the Control Plane is
+disabled. Its PostgreSQL data lives in the `hindsight_pg_data` Docker volume
+under `/srv/docker`, which Restic excludes, so `hindsight-backup.service` runs
+`hindsight-admin backup` into `/var/lib/hindsight/backups/hindsight.zip` before
+the nightly `thor-state` snapshot. Restore with a fresh database volume and
+`docker exec hindsight hindsight-admin restore /backups/hindsight.zip --yes`;
+restore replaces the target schema.
+
 ## Guests
 
 mimir and njord are microvm.nix guests (`_microvm-host.nix`, `bridge.nix`),

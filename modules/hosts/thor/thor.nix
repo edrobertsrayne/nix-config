@@ -21,6 +21,7 @@
         dlna
         docker
         fancontrol
+        hindsight
         home-manager
         homepage
         immich

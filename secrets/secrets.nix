@@ -25,6 +25,8 @@ in {
   "grafana-postgres.age".publicKeys = heimdallrSystems ++ users;
   "grafana.age".publicKeys = heimdallrSystems ++ users;
   "bar-assistant.age".publicKeys = systems ++ users;
+  "hindsight.age".publicKeys = systems ++ users;
+  "hindsight-db.age".publicKeys = systems ++ users;
   "slskd.age".publicKeys = mimirSystems ++ users;
   "radarr-apikey.age".publicKeys = mimirSystems ++ users;
   "sonarr-apikey.age".publicKeys = mimirSystems ++ users;

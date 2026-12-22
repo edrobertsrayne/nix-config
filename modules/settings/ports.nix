@@ -208,6 +208,10 @@
       type = types.port;
       default = 3006;
     };
+    hindsight = mkOption {
+      type = types.port;
+      default = 8888;
+    };
 
     barAssistant = mkOption {
       type = types.submodule {
