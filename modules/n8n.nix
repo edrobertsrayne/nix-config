@@ -48,6 +48,14 @@ in {
         extraOptions = ["--pull=always"];
       };
 
+      # The module already orders this after network-online.target, but DNS can
+      # still fail at boot; --pull=always then exits at once and the default
+      # start limit gives up within seconds, leaving n8n down until reset.
+      systemd.services.docker-n8n = {
+        startLimitIntervalSec = 0;
+        serviceConfig.RestartSec = 10;
+      };
+
       environment.persistence."/persist".directories = [
         {
           # The container's node user is uid 1000.
