@@ -36,5 +36,14 @@ in {
         "json"
       ];
     };
+
+    # Startup checks the network and exits 1 if it isn't up yet at boot.
+    systemd.services.searx = {
+      startLimitIntervalSec = 0;
+      serviceConfig = {
+        Restart = "on-failure";
+        RestartSec = "30s";
+      };
+    };
   };
 }
