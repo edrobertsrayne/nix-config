@@ -4,6 +4,9 @@ in {
   flake.modules.nixos.libvirt = {pkgs, ...}: {
     virtualisation.libvirtd = {
       enable = true;
+      # Managed save/resume loses the USB passthrough (Zigbee dongle on hoas),
+      # so Zigbee2MQTT crash-loops after the host reboots.
+      onShutdown = "shutdown";
       qemu = {
         package = pkgs.qemu_kvm;
         runAsRoot = true;
