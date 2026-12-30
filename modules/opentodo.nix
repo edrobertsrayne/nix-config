@@ -11,6 +11,7 @@ in {
         group = "Tools";
         description = "To-do list";
         icon = "mdi-checkbox-marked-outline";
+        tailnet = "todo";
       })
     ];
 
