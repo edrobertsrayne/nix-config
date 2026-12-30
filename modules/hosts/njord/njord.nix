@@ -30,12 +30,20 @@
       # DOCKER-USER chain, so they need no entry here.
       networking.firewall.allowedTCPPorts = [3000];
 
+      # Builds spike memory. /srv is the persistent data volume; root is tmpfs.
+      swapDevices = [
+        {
+          device = "/srv/swapfile";
+          size = 4096;
+        }
+      ];
+
       microvm = {
         hypervisor = "qemu";
         vcpu = 4;
-        # Observed peak ~3G under normal load (Swarm + Traefik + Dokploy's
-        # Postgres).
-        mem = 4096;
+        # Apps use ~2G+ at idle; Dokploy image builds (vite) need ~1.5G+ on
+        # top and were OOM-killed at 4G.
+        mem = 6144;
         # free-page-reporting returns freed guest pages to thor.
         balloon = true;
 
