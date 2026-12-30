@@ -146,8 +146,6 @@ in {
               "${persistSnap}/var/log"
               # Live database files; the pg_dumpall in /srv/backup covers them.
               "${persistSnap}/var/lib/postgresql"
-              # Re-downloadable models, 24G.
-              "${persistSnap}/var/lib/private/ollama"
             ];
             backupPrepareCommand = ''
               #!${pkgs.runtimeShell}

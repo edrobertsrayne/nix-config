@@ -76,7 +76,7 @@ Every repo is on a different physical disk from its source, so thor-state
 survives losing either the HDD or the SSD. Immich and the clients have one copy.
 
 - Excluded from thor-state: `/srv/docker`, logs and metrics, the live Postgres
-  files (the dump covers them) and Ollama models. thor-immich skips thumbnails
+  files (the dump covers them). thor-immich skips thumbnails
   and encoded video. The guests' disk images are not backed up, so the \*arr
   databases have only ZFS snapshots.
 - The job takes one atomic ZFS snapshot of `/srv` and `/persist` and backs up
