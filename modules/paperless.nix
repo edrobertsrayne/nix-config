@@ -50,6 +50,9 @@ in {
       dataDir = "/srv/paperless";
       consumptionDir = "/srv/paperless/consume";
       consumptionDirIsPublic = true;
+      # null = all languages; a language list forces a local tesseract,
+      # ocrmypdf and paperless-ngx rebuild instead of the binary cache.
+      tesseractLanguages = null;
       settings = {
         PAPERLESS_URL = "https://${url}";
         # PAPERLESS_URL's host is added to both automatically.
