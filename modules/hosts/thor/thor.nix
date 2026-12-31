@@ -128,6 +128,7 @@
         "/mnt/storage" = {
           depends = [
             "/mnt/disk1"
+            "/mnt/disk2"
           ];
           device = "/mnt/disk*";
           fsType = "mergerfs";
