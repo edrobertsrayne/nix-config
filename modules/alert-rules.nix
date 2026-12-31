@@ -397,7 +397,7 @@ _: {
                   summary: Backup metrics stale on {{ $labels.instance }}
                   description: "restic-metrics last wrote {{ $value | humanizeDuration }} ago (threshold: 3h) — backup freshness is no longer being reported"
 
-              - alert: ResticMetricsStale
+              - alert: ResticOffsiteMetricsStale
                 expr: time() - node_textfile_mtime_seconds{file=~".*/restic-offsite\\.prom"} > 2 * 86400
                 for: 15m
                 labels:
