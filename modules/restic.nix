@@ -31,42 +31,49 @@ in {
     persistSnap = snapPath "/persist";
     destroySnaps = lib.concatMapStringsSep "\n" (ds: "${zfs} destroy ${ds}@${snapName} 2>/dev/null || true") datasets;
 
-    metrics = pkgs.writeShellScript "restic-metrics" ''
-      set -uo pipefail
+    mkMetricsScript = {
+      file,
+      repos,
+    }:
+      pkgs.writeShellScript "${file}-metrics" ''
+        set -uo pipefail
 
-      out=${textfileDir}/restic.prom
-      tmp=$out.tmp
+        out=${textfileDir}/${file}.prom
+        tmp=$out.tmp
 
-      {
-        echo "# HELP restic_repo_readable 1 if restic could list the repo's snapshots."
-        echo "# TYPE restic_repo_readable gauge"
-        echo "# HELP restic_snapshot_count Number of snapshots in the repo."
-        echo "# TYPE restic_snapshot_count gauge"
-        echo "# HELP restic_last_snapshot_timestamp_seconds Time of the newest snapshot in the repo."
-        echo "# TYPE restic_last_snapshot_timestamp_seconds gauge"
+        {
+          echo "# HELP restic_repo_readable 1 if restic could list the repo's snapshots."
+          echo "# TYPE restic_repo_readable gauge"
+          echo "# HELP restic_snapshot_count Number of snapshots in the repo."
+          echo "# TYPE restic_snapshot_count gauge"
+          echo "# HELP restic_last_snapshot_timestamp_seconds Time of the newest snapshot in the repo."
+          echo "# TYPE restic_last_snapshot_timestamp_seconds gauge"
 
-        ${lib.concatStrings (lib.mapAttrsToList (name: path: ''
-          # A client repo only exists after that machine's first backup, so a
-          # missing repo publishes nothing rather than a failure.
-          if [ -e ${path}/config ]; then
-            if json=$(${restic} -r ${path} --password-file ${passwordFile} snapshots --json --no-lock); then
-              printf 'restic_repo_readable{repo="%s"} 1\n' ${name}
-              printf 'restic_snapshot_count{repo="%s"} %s\n' ${name} "$(${lib.getExe pkgs.jq} length <<<"$json")"
-              latest=$(${lib.getExe pkgs.jq} -r 'map(.time) | max // empty' <<<"$json")
-              if [ -n "$latest" ]; then
-                printf 'restic_last_snapshot_timestamp_seconds{repo="%s"} %s\n' ${name} "$(date -d "$latest" +%s)"
+          ${lib.concatStrings (lib.mapAttrsToList (name: {
+            repository,
+            presentIf,
+          }: ''
+            # A client repo only exists after that machine's first backup, so a
+            # missing repo publishes nothing rather than a failure.
+            if [ -e ${presentIf} ]; then
+              if json=$(${restic} -r ${repository} --password-file ${passwordFile} snapshots --json --no-lock); then
+                printf 'restic_repo_readable{repo="%s"} 1\n' ${name}
+                printf 'restic_snapshot_count{repo="%s"} %s\n' ${name} "$(${lib.getExe pkgs.jq} length <<<"$json")"
+                latest=$(${lib.getExe pkgs.jq} -r 'map(.time) | max // empty' <<<"$json")
+                if [ -n "$latest" ]; then
+                  printf 'restic_last_snapshot_timestamp_seconds{repo="%s"} %s\n' ${name} "$(date -d "$latest" +%s)"
+                fi
+              else
+                printf 'restic_repo_readable{repo="%s"} 0\n' ${name}
               fi
-            else
-              printf 'restic_repo_readable{repo="%s"} 0\n' ${name}
             fi
-          fi
-        '')
-        cfg.repos)}
-      } > "$tmp"
+          '')
+          repos)}
+        } > "$tmp"
 
-      # node-exporter will happily read a half-written file.
-      mv "$tmp" "$out"
-    '';
+        # node-exporter will happily read a half-written file.
+        mv "$tmp" "$out"
+      '';
   in {
     # Imported by restic-server as well as thor.
     key = "restic-aspect";
@@ -77,6 +84,12 @@ in {
         type = lib.types.attrsOf lib.types.str;
         default = {};
         description = "Repo paths keyed by the name used as the `repo` label in restic metrics.";
+      };
+
+      mkMetricsScript = lib.mkOption {
+        type = lib.types.functionTo lib.types.package;
+        readOnly = true;
+        description = "Builds the script writing metrics for `repos` to the textfile `file`.";
       };
 
       jobDefaults = lib.mkOption {
@@ -96,6 +109,8 @@ in {
       users.groups.restic = {};
 
       backup.restic = {
+        inherit mkMetricsScript;
+
         repos = {
           thor-state = stateRepo;
           thor-state-ssd = stateSsdRepo;
@@ -235,7 +250,15 @@ in {
             environment.RESTIC_CACHE_DIR = "/var/cache/restic-metrics";
             serviceConfig = {
               Type = "oneshot";
-              ExecStart = metrics;
+              ExecStart = mkMetricsScript {
+                file = "restic";
+                repos =
+                  lib.mapAttrs (_: path: {
+                    repository = path;
+                    presentIf = "${path}/config";
+                  })
+                  cfg.repos;
+              };
               CacheDirectory = "restic-metrics";
               CacheDirectoryMode = "0700";
             };

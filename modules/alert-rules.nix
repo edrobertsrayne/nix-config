@@ -329,13 +329,14 @@ _: {
                   description: "docker-health-textfile last wrote {{ $value | humanizeDuration }} ago (threshold: 10m) — container health and running state are no longer being reported"
 
           # restic metrics come from restic-metrics (modules/restic.nix), which
-          # reads every repo hourly. A failed backup, copy, prune or check unit
+          # reads every local repo hourly, and restic-offsite-metrics, which
+          # reads the offsite copies nightly. A failed backup, copy, prune or check unit
           # is already SystemdUnitFailed; these catch the jobs that never ran.
           - name: backup-health
             rules:
               # Nightly jobs, so 2 days means at least one missed run.
               - alert: ResticBackupStale
-                expr: time() - restic_last_snapshot_timestamp_seconds{repo=~"thor-.*"} > 2 * 86400
+                expr: time() - restic_last_snapshot_timestamp_seconds{repo=~"(offsite-)?thor-.*"} > 2 * 86400
                 for: 15m
                 labels:
                   severity: warning
@@ -344,7 +345,7 @@ _: {
                   description: "The newest snapshot in {{ $labels.repo }} is {{ $value | humanizeDuration }} old (threshold: 2d)"
 
               - alert: ResticBackupStale
-                expr: time() - restic_last_snapshot_timestamp_seconds{repo=~"thor-.*"} > 3 * 86400
+                expr: time() - restic_last_snapshot_timestamp_seconds{repo=~"(offsite-)?thor-.*"} > 3 * 86400
                 for: 15m
                 labels:
                   severity: critical
@@ -354,13 +355,13 @@ _: {
 
               # Laptops are often off or away, so a week before it nags.
               - alert: ResticClientBackupStale
-                expr: time() - restic_last_snapshot_timestamp_seconds{repo!~"thor-.*"} > 7 * 86400
+                expr: time() - restic_last_snapshot_timestamp_seconds{repo!~"(offsite-)?thor-.*"} > 7 * 86400
                 for: 15m
                 labels:
                   severity: warning
                 annotations:
                   summary: Client backup stale — {{ $labels.repo }}
-                  description: "{{ $labels.repo }} has not backed up to thor for {{ $value | humanizeDuration }} (threshold: 7d)"
+                  description: "The newest snapshot in {{ $labels.repo }} is {{ $value | humanizeDuration }} old (threshold: 7d)"
 
               - alert: ResticRepoUnreadable
                 expr: restic_repo_readable == 0
@@ -378,6 +379,8 @@ _: {
                   absent(restic_last_snapshot_timestamp_seconds{repo="thor-state"})
                     or absent(restic_last_snapshot_timestamp_seconds{repo="thor-state-ssd"})
                     or absent(restic_last_snapshot_timestamp_seconds{repo="thor-immich"})
+                    or absent(restic_last_snapshot_timestamp_seconds{repo="offsite-thor-state"})
+                    or absent(restic_last_snapshot_timestamp_seconds{repo="offsite-thor-immich"})
                 for: 2d
                 labels:
                   severity: warning
@@ -393,6 +396,15 @@ _: {
                 annotations:
                   summary: Backup metrics stale on {{ $labels.instance }}
                   description: "restic-metrics last wrote {{ $value | humanizeDuration }} ago (threshold: 3h) — backup freshness is no longer being reported"
+
+              - alert: ResticMetricsStale
+                expr: time() - node_textfile_mtime_seconds{file=~".*/restic-offsite\\.prom"} > 2 * 86400
+                for: 15m
+                labels:
+                  severity: warning
+                annotations:
+                  summary: Offsite backup metrics stale on {{ $labels.instance }}
+                  description: "restic-offsite-metrics last wrote {{ $value | humanizeDuration }} ago (threshold: 2d) — offsite backup freshness is no longer being reported"
 
           - name: internet-health
             rules:

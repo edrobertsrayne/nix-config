@@ -37,4 +37,5 @@ in {
   "root-password.age".publicKeys = systems ++ users;
   "restic-password.age".publicKeys = heimdallrSystems ++ users;
   "restic-rest-users.age".publicKeys = systems ++ users;
+  "hetzner-storagebox-key.age".publicKeys = systems ++ users;
 }

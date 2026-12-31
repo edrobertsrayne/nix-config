@@ -62,7 +62,8 @@ from thor, so they have no nix-daemon.
 
 ## Backups
 
-All backups are local to thor. There is no off-site copy.
+Every repo is on thor. All but `thor-state-ssd` and `heimdallr` are also copied
+off-site.
 
 | Repo | Source | Disk |
 |---|---|---|
@@ -73,7 +74,8 @@ All backups are local to thor. There is no off-site copy.
 | `heimdallr` | n8n, Grafana and ntfy state, nightly | HDD |
 
 Every repo is on a different physical disk from its source, so thor-state
-survives losing any one HDD or the SSD. Immich and the clients have one copy.
+survives losing any one HDD or the SSD. Immich and the clients have one local
+copy.
 
 - Excluded from thor-state: `/srv/docker`, logs and metrics, the live Postgres
   files (the dump covers them). thor-immich skips thumbnails
@@ -88,9 +90,18 @@ survives losing any one HDD or the SSD. Immich and the clients have one copy.
   `restic-thor-immich`. Snapshot paths start with
   `/srv/.zfs/snapshot/restic/` or `/persist/.zfs/snapshot/restic/`. Prefer a
   ZFS snapshot for a recent mistake.
-- One password (`secrets/restic-password.age`) unlocks every repo.
-  **Keep a copy off thor**: agenix and Vaultwarden both live on thor, so if
-  thor is lost the backups are unreadable without it.
+- One password (`secrets/restic-password.age`) unlocks every repo, local and
+  off-site. **Keep a copy off thor**: agenix and Vaultwarden both live on thor,
+  so if thor is lost the backups are unreadable without it.
+- `restic-offsite.nix` copies `thor-state`, `thor-immich`, `odin` and `freyja`
+  nightly to Hetzner Storage Box `u768828`, under `restic/<name>`. Restore with
+  `sudo restic-offsite-<name> restore latest --target <dir>`. Without thor, the
+  repo is `sftp://u768828@u768828.your-storagebox.de:23/restic/<name>`. The keys
+  that decrypt the box's SSH key live on thor, so keep the Hetzner account login
+  off thor too, to grant access to a new one.
+- **Weekly Storage Box snapshots are enabled in Hetzner Console.** thor can
+  delete the off-site repos, so the snapshots are what survives a compromised
+  thor.
 - The REST server (`restic-server.nix`, `svc:restic`, tailnet-only) runs with
   `--private-repos` and `--append-only`, so a compromised laptop cannot erase
   its history; thor prunes those repos itself. Each client has its own login in
@@ -104,7 +115,7 @@ survives losing any one HDD or the SSD. Immich and the clients have one copy.
   `thor-state-ssd` snapshot's `original` ID matches thor-state's.
 - The mergerfs pool keeps the default `pfrd` create policy by choice, so backup
   repos can grow across both disks. Losing either disk can therefore damage any
-  repo on the pool. There is no parity and no off-site copy yet, and nothing in
-  the backups is considered critical.
+  repo on the pool. There is no parity, and nothing in the backups is considered
+  critical.
 - heimdallr's job copies live SQLite files, so a restore may need SQLite's own
   recovery. Metrics, logs and the blocky query log are not backed up.

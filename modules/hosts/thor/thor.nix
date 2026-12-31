@@ -40,6 +40,7 @@
         persistence
         portainer
         restic
+        restic-offsite
         restic-server
         samba
         searxng
