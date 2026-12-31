@@ -17,6 +17,7 @@ in {
         icon = "immich.png";
         probePath = "/api/server/ping";
         tailnet = "photos";
+        bypass = true;
       })
     ];
 
@@ -24,9 +25,8 @@ in {
       enable = true;
       port = ports.immich;
       # 0.0.0.0, not 127.0.0.1: mobile apps still set to <tailscale-ip>:2283
-      # keep working; svc:photos is the preferred server URL (no Access login,
-      # no Cloudflare upload cap). The public name returns the Access login as
-      # a 302, which the app mishandles. No openFirewall, so only loopback and
+      # keep working; svc:photos is the preferred server URL for uploads (no
+      # Cloudflare upload cap). No openFirewall, so only loopback and
       # tailscale0 (trusted) reach this port.
       host = "0.0.0.0";
       mediaLocation = mediaDir;
