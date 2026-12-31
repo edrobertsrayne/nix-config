@@ -73,7 +73,7 @@ All backups are local to thor. There is no off-site copy.
 | `heimdallr` | n8n, Grafana and ntfy state, nightly | HDD |
 
 Every repo is on a different physical disk from its source, so thor-state
-survives losing either the HDD or the SSD. Immich and the clients have one copy.
+survives losing any one HDD or the SSD. Immich and the clients have one copy.
 
 - Excluded from thor-state: `/srv/docker`, logs and metrics, the live Postgres
   files (the dump covers them). thor-immich skips thumbnails
@@ -102,9 +102,9 @@ survives losing either the HDD or the SSD. Immich and the clients have one copy.
 - Periodically test a restore: `PRAGMA integrity_check` on a restored
   Vaultwarden database, `cmp` one Immich original, and confirm the newest
   `thor-state-ssd` snapshot's `original` ID matches thor-state's.
-- Before adding a disk to mergerfs, check the create policy
-  (`getfattr -n user.mergerfs.category.create /mnt/storage/.mergerfs`). If it
-  spreads a repo's packs across disks (anything but `ep*`), one failed disk
-  damages every repo on the pool.
+- The mergerfs pool keeps the default `pfrd` create policy by choice, so backup
+  repos can grow across both disks. Losing either disk can therefore damage any
+  repo on the pool. There is no parity and no off-site copy yet, and nothing in
+  the backups is considered critical.
 - heimdallr's job copies live SQLite files, so a restore may need SQLite's own
   recovery. Metrics, logs and the blocky query log are not backed up.
