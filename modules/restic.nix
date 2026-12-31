@@ -20,6 +20,7 @@ in {
     stateRepo = "/mnt/storage/restic/thor-state";
     stateSsdRepo = "/mnt/ssd/restic/thor-state";
     immichRepo = "/mnt/storage/restic/thor-immich";
+    ipadRepo = "/mnt/storage/restic/thor-ipad";
 
     # thor-state reads from one atomic snapshot of both datasets, so SQLite
     # files and the pg dump are consistent with each other and never caught
@@ -115,6 +116,7 @@ in {
           thor-state = stateRepo;
           thor-state-ssd = stateSsdRepo;
           thor-immich = immichRepo;
+          thor-ipad = ipadRepo;
         };
 
         jobDefaults = {
@@ -233,6 +235,14 @@ in {
               "/mnt/ssd/immich/encoded-video"
             ];
           };
+
+        thor-ipad =
+          cfg.jobDefaults
+          // {
+            repository = ipadRepo;
+            initialize = true;
+            paths = ["/mnt/ssd/ipad"];
+          };
       };
 
       systemd = {
@@ -243,6 +253,7 @@ in {
           };
           restic-backups-thor-state-ssd.unitConfig.RequiresMountsFor = ["/mnt/storage" "/mnt/ssd"];
           restic-backups-thor-immich.unitConfig.RequiresMountsFor = ["/mnt/storage" "/mnt/ssd"];
+          restic-backups-thor-ipad.unitConfig.RequiresMountsFor = ["/mnt/storage" "/mnt/ssd"];
 
           restic-metrics = {
             description = "Publish restic snapshot freshness as node-exporter textfile metrics";

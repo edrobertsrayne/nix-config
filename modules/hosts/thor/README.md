@@ -26,6 +26,12 @@ behind zram. The `tank` group has the same GID on thor and mimir
   cloudflared, the restic REST server, cAdvisor, blackbox, speedtest,
   smartd, fan control.
 
+## iPad share
+
+The `ipad` SMB share (`/mnt/ssd/ipad`, user `ipad`) is writable from the home
+LAN, so the iPad needs no Tailscale. Its Samba password is not in Nix: set it
+once with `sudo smbpasswd -a ipad`. It persists in `/var/lib/samba`.
+
 ## Guests
 
 mimir and njord are microvm.nix guests (`_microvm-host.nix`, `bridge.nix`),
@@ -70,12 +76,13 @@ off-site.
 | `thor-state` | `/srv` and `/persist` plus a `pg_dumpall` | HDD |
 | `thor-state-ssd` | `restic copy` of `thor-state` | SSD |
 | `thor-immich` | `/mnt/ssd/immich` | HDD |
+| `thor-ipad` | `/mnt/ssd/ipad` | HDD |
 | `odin`, `freyja` | laptops, over the tailnet | HDD |
 | `heimdallr` | n8n, Grafana and ntfy state, nightly | HDD |
 
 Every repo is on a different physical disk from its source, so thor-state
-survives losing any one HDD or the SSD. Immich and the clients have one local
-copy.
+survives losing any one HDD or the SSD. Immich, the iPad share and the clients
+have one local copy.
 
 - Excluded from thor-state: `/srv/docker`, logs and metrics, the live Postgres
   files (the dump covers them). thor-immich skips thumbnails
@@ -87,14 +94,14 @@ copy.
   stage-1 mountpoint (`/sysroot/persist`) and the directory looks empty
   (`Unable to automount` in `/proc/spl/kstat/zfs/dbgmsg`).
 - Restore with the wrappers `restic-thor-state`, `restic-thor-state-ssd` and
-  `restic-thor-immich`. Snapshot paths start with
-  `/srv/.zfs/snapshot/restic/` or `/persist/.zfs/snapshot/restic/`. Prefer a
-  ZFS snapshot for a recent mistake.
+  `restic-thor-immich` and `restic-thor-ipad`. thor-state snapshot paths start
+  with `/srv/.zfs/snapshot/restic/` or `/persist/.zfs/snapshot/restic/`. Prefer
+  a ZFS snapshot for a recent mistake.
 - One password (`secrets/restic-password.age`) unlocks every repo, local and
   off-site. **Keep a copy off thor**: agenix and Vaultwarden both live on thor,
   so if thor is lost the backups are unreadable without it.
-- `restic-offsite.nix` copies `thor-state`, `thor-immich`, `odin` and `freyja`
-  nightly to Hetzner Storage Box `u768828`, under `restic/<name>`. Restore with
+- `restic-offsite.nix` copies `thor-state`, `thor-immich`, `thor-ipad`, `odin`
+  and `freyja` nightly to Hetzner Storage Box `u768828`, under `restic/<name>`. Restore with
   `sudo restic-offsite-<name> restore latest --target <dir>`. Without thor, the
   repo is `sftp://u768828@u768828.your-storagebox.de:23/restic/<name>`. The keys
   that decrypt the box's SSH key live on thor, so keep the Hetzner account login

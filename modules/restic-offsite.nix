@@ -17,13 +17,13 @@
     remoteRepo = name: "sftp:${user}@${host}:restic/${name}";
 
     # Smallest first, so a long Immich upload doesn't hold up the others.
-    names = ["thor-state" "odin" "freyja" "thor-immich"];
+    names = ["thor-state" "odin" "freyja" "thor-ipad" "thor-immich"];
     offsite = f: lib.listToAttrs (map (name: lib.nameValuePair "offsite-${name}" (f name)) names);
     unit = name: "restic-backups-offsite-${name}";
     units = map (name: "${unit name}.service") names;
     localUnits =
       map (name: "restic-backups-${name}.service")
-      ["thor-state" "thor-immich" "clients-odin" "clients-freyja"];
+      ["thor-state" "thor-immich" "thor-ipad" "clients-odin" "clients-freyja"];
 
     job = name:
       cfg.jobDefaults
