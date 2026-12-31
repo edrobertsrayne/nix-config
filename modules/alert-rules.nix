@@ -379,8 +379,10 @@ _: {
                   absent(restic_last_snapshot_timestamp_seconds{repo="thor-state"})
                     or absent(restic_last_snapshot_timestamp_seconds{repo="thor-state-ssd"})
                     or absent(restic_last_snapshot_timestamp_seconds{repo="thor-immich"})
+                    or absent(restic_last_snapshot_timestamp_seconds{repo="thor-ipad"})
                     or absent(restic_last_snapshot_timestamp_seconds{repo="offsite-thor-state"})
                     or absent(restic_last_snapshot_timestamp_seconds{repo="offsite-thor-immich"})
+                    or absent(restic_last_snapshot_timestamp_seconds{repo="offsite-thor-ipad"})
                 for: 2d
                 labels:
                   severity: warning
