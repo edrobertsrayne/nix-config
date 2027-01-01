@@ -12,6 +12,7 @@ in {
         description = "To-do list";
         icon = "mdi-checkbox-marked-outline";
         tailnet = "todo";
+        bypass = true;
       })
     ];
 
